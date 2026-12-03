@@ -1,0 +1,49 @@
+# Local CATS
+
+Stand up CATS on your laptop, with a small anonymized database, and point it at a local Site Registry.
+
+OpenShift and GitHub setup stay in [SETUP.md](./SETUP.md). This page is the laptop path.
+
+## Happy path
+
+1. Install Docker Desktop. Podman works if `host.docker.internal` resolves to the host. The compose file adds `host-gateway` for that alias.
+2. Copy the example env files and fill the secrets from a teammate:
+
+   ```bash
+   cp backend/cats/.env.example backend/cats/.env
+   cp cats-frontend/.env.sample cats-frontend/.env
+   ```
+
+   Required secrets: `KEYCLOAK_SECRET`, `KEYCLOAK_SITE_SERVICE_CLIENT_SECRET`, and `VITE_AUTH_CLIENT_SECRET`. Leave COMS, S3, CHES, and CHEFS keys blank until you need those features.
+3. Start Site Registry first, from the site-registry repo, with `docker compose up`. CATS calls it at `http://host.docker.internal:4007/graphql`.
+4. From this repo:
+
+   ```bash
+   docker compose up
+   ```
+
+   Postgres comes up on port 5433, the API on 4005, and the UI on 3000. The API container waits for Postgres, runs migrations, and loads the fixture when `cats.application` is empty. A later `up` does not load it again.
+5. Open http://localhost:3000 and log in with your existing dev Keycloak user. That user needs the realm role `site-internal-user`.
+6. Open application **122**. The site panel shows **Example Industrial Site**, 100 Local Road, Maple Ridge, linked to site id **182**.
+7. In Site Registry, open http://localhost:4000/site/details/182 and confirm the same site.
+8. In CATS, save the site link. That save calls local Site Registry. The panel should stay on site 182.
+
+`docker compose up database` starts only Postgres. `docker compose up database cats` leaves the UI out.
+
+## Reset
+
+`docker compose down -v` deletes the database volume. The next `up` migrates and loads the fixture again.
+
+The container name is `cats-database`. An older checkout used a container named `database` on port 5433. Stop that container before the first `up` on this branch, or the port is already taken.
+
+## Full data dump
+
+The fixture is one SDS application. For a prod-like copy, a teammate can hand you the data SQL used by `backend/cats/scripts/initialize_database.sh`: `disable_constraints.sql`, `data_migration.sql`, and `enable_constraints.sql`.
+
+1. Set `SEED_FIXTURE=false` in `backend/cats/.env`.
+2. `docker compose down -v && docker compose up database cats` and wait until migrations finish.
+3. Load the teammate SQL into the database on `localhost:5433` (database `default`, user `postgres`, password `postgres`).
+
+## Fixture
+
+`backend/cats/fixtures/local.sql` is the onboarding data. It is application 122, site 182, an SDS type, a current Pending status, and a scrubbed form submission. Names, street, email, phone, and usernames are placeholders. City Maple Ridge and the ids are kept so the link matches Site Registry.
