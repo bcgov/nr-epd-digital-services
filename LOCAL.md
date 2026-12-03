@@ -22,7 +22,7 @@ OpenShift and GitHub setup stay in [SETUP.md](./SETUP.md). This page is the lapt
    docker compose up
    ```
 
-   Postgres comes up on port 5433, the API on 4005, and the UI on 3000. The API container waits for Postgres, runs migrations, and loads the fixture when `cats.application` is empty. A later `up` does not load it again.
+   Postgres comes up on port 5433, the API on 4005, and the UI on 3000. Each container installs its own npm dependencies on first start. The API then waits for Postgres, runs migrations, and loads the fixture when `cats.application` is empty. A later `up` does not install or load the fixture again.
 5. Open http://localhost:3000 and log in with your existing dev Keycloak user. That user needs the realm role `site-internal-user`.
 6. Open application **122**. The site panel shows **Example Industrial Site**, 100 Local Road, Maple Ridge, linked to site id **182**.
 7. In Site Registry, open http://localhost:4000/site/details/182 and confirm the same site.
@@ -32,7 +32,7 @@ OpenShift and GitHub setup stay in [SETUP.md](./SETUP.md). This page is the lapt
 
 ## Reset
 
-`docker compose down -v` deletes the database volume. The next `up` migrates and loads the fixture again.
+`docker compose down -v` deletes the database volume and the dependency volumes. The next `up` installs dependencies, migrates, and loads the fixture again.
 
 The container name is `cats-database`. An older checkout used a container named `database` on port 5433. Stop that container before the first `up` on this branch, or the port is already taken.
 

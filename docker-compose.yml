@@ -43,6 +43,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backend/cats:/app:z
+      - cats-backend-node-modules:/app/node_modules
     healthcheck:
       test:
         [
@@ -74,8 +75,9 @@ services:
     volumes:
       - ./cats-frontend:/app
       - cats-frontend-node-modules:/app/node_modules
-    command: sh -c "if [ ! -d node_modules/vite ]; then npm ci; fi && npx vite --host 0.0.0.0 --port 3000"
+    command: sh -c "if [ ! -x node_modules/.bin/vite ]; then npm ci; fi && npx vite --host 0.0.0.0 --port 3000"
 
 volumes:
   cats-pgdata:
+  cats-backend-node-modules:
   cats-frontend-node-modules:

@@ -43,7 +43,7 @@ fi
 
 psql "$app_url" -c "CREATE SCHEMA IF NOT EXISTS \"${POSTGRES_DB_SCHEMA}\" AUTHORIZATION \"${POSTGRES_DB_USERNAME}\";"
 
-if [ ! -d node_modules/@nestjs/core ]; then
+if [ ! -x node_modules/.bin/nest ]; then
   npm ci
 fi
 
