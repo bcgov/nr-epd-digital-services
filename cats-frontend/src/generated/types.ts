@@ -1378,11 +1378,6 @@ export type ViewAppParticipantsDto = {
   updatedDateTime?: Maybe<Scalars['DateTime']['output']>;
 };
 
-export type ViewApplication = {
-  __typename?: 'ViewApplication';
-  id: Scalars['Float']['output'];
-};
-
 export type ViewApplicationDetails = {
   __typename?: 'ViewApplicationDetails';
   appType?: Maybe<DetailField>;

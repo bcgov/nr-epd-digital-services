@@ -7,6 +7,10 @@
 [![MIT License](https://img.shields.io/github/license/bcgov/nr-epd-digital-services.svg)](/LICENSE.md)
 [![Lifecycle](https://img.shields.io/badge/Lifecycle-Experimental-339999)](https://github.com/bcgov/repomountie/blob/master/doc/lifecycle-badges.md)
 
+# CATS
+
+Local laptop setup, including the database fixture, is in [LOCAL.md](./LOCAL.md). Start Site Registry first, then run `docker compose up` in this repo. [SETUP.md](./SETUP.md) is the OpenShift and GitHub setup, and it is not the local path.
+
 # Greenfield Template - DevOps Quickstart
 
 ## Overview
@@ -178,9 +182,9 @@ Features:
 * [ESLint](https://eslint.org/) linting enforced on code staging (currently disabled)
 * [Postgres](https://www.postgresql.org/) database
 
-Local development can be supported using Docker Compose.  Please be aware that Podman and Podman Compose work as drop-in replacements for the Docker counterparts.
+Local development is documented in [LOCAL.md](./LOCAL.md). From this directory, after the env files are in place:
 
-`docker-compose up -d`
+`docker compose up`
 
 # Getting Started
 

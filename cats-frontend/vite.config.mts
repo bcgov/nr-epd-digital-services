@@ -29,6 +29,9 @@ export default defineConfig(() => {
   return {
     server: {
       port: DEFAULT_PORT,
+      host: process.env.VITE_DOCKER === '1' ? true : undefined,
+      watch:
+        process.env.VITE_DOCKER === '1' ? { usePolling: true } : undefined,
     },
     preview: {
       port: DEFAULT_PORT,
