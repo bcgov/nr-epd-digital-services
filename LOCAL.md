@@ -15,18 +15,25 @@ OpenShift and GitHub setup stay in [SETUP.md](./SETUP.md). This page is the lapt
    ```
 
    Required secrets: `KEYCLOAK_SECRET`, `KEYCLOAK_SITE_SERVICE_CLIENT_SECRET`, and `VITE_AUTH_CLIENT_SECRET`. Leave COMS, S3, CHES, and CHEFS keys blank until you need those features.
-3. Start Site Registry first, from the site-registry repo, with `docker compose up`. CATS calls it at `http://host.docker.internal:4007/graphql`.
-4. From this repo:
+3. Install dependencies for the editor. The containers keep their own copies and do not fill these folders.
+
+   ```bash
+   npm ci --prefix backend/cats
+   npm ci --prefix cats-frontend
+   ```
+
+4. Start Site Registry first, from the site-registry repo, with `docker compose up`. CATS calls it at `http://host.docker.internal:4007/graphql`.
+5. From this repo:
 
    ```bash
    docker compose up
    ```
 
-   Postgres comes up on port 5433, the API on 4005, and the UI on 3000. Each container installs its own npm dependencies on first start. The UI container runs Vite and GraphQL codegen. The API then waits for Postgres, runs migrations, and loads the fixture when `cats.application` is empty. A later `up` does not install or load the fixture again.
-5. Open http://localhost:3000 and log in with your existing dev Keycloak user. That user needs the realm role `site-internal-user`.
-6. Open application **122**. The site panel shows **Example Industrial Site**, 100 Local Road, Maple Ridge, linked to site id **182**.
-7. In Site Registry, open http://localhost:4000/site/details/182 and confirm the same site.
-8. In CATS, save the site link. That save calls local Site Registry. The panel should stay on site 182.
+   Postgres comes up on port 5433, the API on 4005, and the UI on 3000. Each container installs its own npm dependencies into a Docker volume on first start. The UI container runs Vite and GraphQL codegen. The API then waits for Postgres, runs migrations, and loads the fixture when `cats.application` is empty. A later `up` does not install or load the fixture again.
+6. Open http://localhost:3000 and log in with your existing dev Keycloak user. That user needs the realm role `site-internal-user`.
+7. Open application **122**. The site panel shows **Example Industrial Site**, 100 Local Road, Maple Ridge, linked to site id **182**.
+8. In Site Registry, open http://localhost:4000/site/details/182 and confirm the same site.
+9. In CATS, save the site link. That save calls local Site Registry. The panel should stay on site 182.
 
 `docker compose up database` starts only Postgres. `docker compose up database cats` leaves the UI out.
 
