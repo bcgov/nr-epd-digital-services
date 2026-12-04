@@ -5,33 +5,6 @@ networks:
     driver: bridge
 
 services:
-  frontend:
-    container_name: frontend
-    entrypoint:
-      - "sh"
-      - "-c"
-      - "npm i && npm run start"
-    environment:
-      - WATCHPACK_POLLING=true
-      - NODE_ENV=development
-      - BACKEND_URL=backend
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:4000" ]
-      interval: 1m30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-    hostname: frontend
-    image: node:14
-    links:
-      - graphqlgateway
-    ports:
-      - "4000:3000"
-      - "35729:35729"
-    volumes:
-      - ./frontend:/app:z
-      - /app/node_modules
-    working_dir: "/app"
   database:
     user: postgres
     networks:
@@ -77,33 +50,6 @@ services:
       - ./backend/cats:/app:z
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:4005" ]
-      interval: 1m30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
-  applications:
-    networks:
-      - app-tier
-    build:
-      context: backend/applications
-      dockerfile: ./local.Dockerfile
-    container_name: applications
-    hostname: applications
-    depends_on:
-      database:
-        condition: service_healthy
-    links:
-      - database
-    ports:
-      - "4006:4006"
-    expose:
-      - 4006
-    volumes:
-      - ./backend/applications:/app:z
-      - /app/node_modules
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:4006" ]
       interval: 1m30s
       timeout: 10s
       retries: 3
