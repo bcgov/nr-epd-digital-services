@@ -24,10 +24,8 @@ jobs:
     uses: ./.github/workflows/_build.yml
     strategy:
       matrix:
-        component: [ backend/gateway, backend/cats ]
+        component: [ backend/cats ]
         include:
-          - component: backend/gateway
-            triggers: ('backend/gateway/')
           - component: backend/cats
             triggers:  ('backend/cats/')
     secrets:
@@ -47,7 +45,7 @@ jobs:
     uses: ./.github/workflows/_code-cov.yml
     strategy:
       matrix:
-        component: [backend/gateway, backend/cats]
+        component: [backend/cats]
     secrets:
       gh_token: ${{ secrets.GITHUB_TOKEN }}
     with:
@@ -64,16 +62,12 @@ jobs:
     uses: ./.github/workflows/_deploy.yml
     strategy:
       matrix:
-        component: [backend/gateway, backend/cats, database]
+        component: [backend/cats, database]
         include:
           - component: database
             overwrite: false
             template_file: .github/openshift/deploy.database.yml
             template_vars: -p DB_PVC_SIZE=100Mi
-          - component: backend/gateway
-            overwrite: true
-            template_file: .github/openshift/deploy.backend-gateway.yml
-            template_vars: -p PROMOTE=${{ github.repository }}/backend/gateway -p CONTAINER_PORT=4010 -p ENV=tools -p IMAGE_TAG=tools
           - component: backend/cats
             overwrite: true
             template_file: .github/openshift/deploy.backend-cats.yml
