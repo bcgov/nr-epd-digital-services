@@ -43,8 +43,11 @@ fi
 
 psql "$app_url" -c "CREATE SCHEMA IF NOT EXISTS \"${POSTGRES_DB_SCHEMA}\" AUTHORIZATION \"${POSTGRES_DB_USERNAME}\";"
 
-if [ ! -x node_modules/.bin/nest ]; then
+# Reinstall when the volume is empty or was seeded from an older image.
+if [ ! -x node_modules/.bin/nest ] || ! cmp -s package-lock.json node_modules/.package-lock.json; then
+  echo "Installing npm dependencies"
   npm ci
+  cp package-lock.json node_modules/.package-lock.json
 fi
 
 npm run typeorm:run-migrations

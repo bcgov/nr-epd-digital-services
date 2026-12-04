@@ -67,6 +67,7 @@ services:
       - ./cats-frontend/.env
     environment:
       VITE_DOCKER: "1"
+      VITE_CODEGEN_API: http://cats:4005
     ports:
       - "3000:3000"
     depends_on:
@@ -75,9 +76,10 @@ services:
     volumes:
       - ./cats-frontend:/app
       - cats-frontend-node-modules:/app/node_modules
-    command: sh -c "if [ ! -x node_modules/.bin/vite ]; then npm ci; fi && npx vite --host 0.0.0.0 --port 3000"
+    command: sh scripts/docker-dev.sh
 
 volumes:
   cats-pgdata:
+    name: ${CATS_PGDATA_VOLUME:-nr-epd-digital-services_cats-pgdata}
   cats-backend-node-modules:
   cats-frontend-node-modules:

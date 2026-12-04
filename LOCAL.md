@@ -22,13 +22,29 @@ OpenShift and GitHub setup stay in [SETUP.md](./SETUP.md). This page is the lapt
    docker compose up
    ```
 
-   Postgres comes up on port 5433, the API on 4005, and the UI on 3000. Each container installs its own npm dependencies on first start. The API then waits for Postgres, runs migrations, and loads the fixture when `cats.application` is empty. A later `up` does not install or load the fixture again.
+   Postgres comes up on port 5433, the API on 4005, and the UI on 3000. Each container installs its own npm dependencies on first start. The UI container runs Vite and GraphQL codegen. The API then waits for Postgres, runs migrations, and loads the fixture when `cats.application` is empty. A later `up` does not install or load the fixture again.
 5. Open http://localhost:3000 and log in with your existing dev Keycloak user. That user needs the realm role `site-internal-user`.
 6. Open application **122**. The site panel shows **Example Industrial Site**, 100 Local Road, Maple Ridge, linked to site id **182**.
 7. In Site Registry, open http://localhost:4000/site/details/182 and confirm the same site.
 8. In CATS, save the site link. That save calls local Site Registry. The panel should stay on site 182.
 
 `docker compose up database` starts only Postgres. `docker compose up database cats` leaves the UI out.
+
+## Existing database
+
+The fixture loads only when `cats.application` is empty. To keep the Postgres volume you already use, set its Docker volume name in the repo `.env` before the first `up`:
+
+```bash
+CATS_PGDATA_VOLUME=<volume name>
+```
+
+While the old container still exists, the name is:
+
+```bash
+docker inspect database --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}'
+```
+
+Without that setting, Compose creates a new empty volume and loads the fixture. `docker compose down -v` deletes whichever volume Compose is using, so do not run it against the volume that holds your real data.
 
 ## Reset
 

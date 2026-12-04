@@ -279,43 +279,6 @@ type ApplicationHousingResponse {
   data: [ApplicationHousingDto!]!
 }
 
-type DetailField {
-  id: Float!
-  abbrev: String!
-  description: String!
-}
-
-type ViewApplicationDetails {
-  id: Float!
-  siteId: Float
-  siteAddress: String
-  siteCity: String
-  csapRefNumber: String
-  receivedDate: DateTime!
-  queuedDate: DateTime
-  endDate: DateTime
-  outcome: DetailField
-  appType: DetailField
-  currentStatus: DetailField
-  siteType: DetailField
-  reviewProcess: DetailField
-  priority: DetailField
-  isHousing: Boolean!
-  isTaxExempt: Boolean!
-  formId: String
-  submissionId: String
-  serviceTypeId: Float
-  secondaryServiceTypeIds: [Int!]
-}
-
-type ApplicationDetailsResponse {
-  message: String
-  httpStatusCode: Int
-  success: Boolean
-  timestamp: String
-  data: ViewApplicationDetails
-}
-
 type LinkedApplicationSiteDto {
   siteId: Int
   siteAddress: String
@@ -374,6 +337,43 @@ type PushSiteDisclosureResponse {
   timestamp: String
   data: PushedSiteDisclosureDto
   errorCode: String
+}
+
+type DetailField {
+  id: Float!
+  abbrev: String!
+  description: String!
+}
+
+type ViewApplicationDetails {
+  id: Float!
+  siteId: Float
+  siteAddress: String
+  siteCity: String
+  csapRefNumber: String
+  receivedDate: DateTime!
+  queuedDate: DateTime
+  endDate: DateTime
+  outcome: DetailField
+  appType: DetailField
+  currentStatus: DetailField
+  siteType: DetailField
+  reviewProcess: DetailField
+  priority: DetailField
+  isHousing: Boolean!
+  isTaxExempt: Boolean!
+  formId: String
+  submissionId: String
+  serviceTypeId: Float
+  secondaryServiceTypeIds: [Int!]
+}
+
+type ApplicationDetailsResponse {
+  message: String
+  httpStatusCode: Int
+  success: Boolean
+  timestamp: String
+  data: ViewApplicationDetails
 }
 
 type ApplicationSubmissionDto {
