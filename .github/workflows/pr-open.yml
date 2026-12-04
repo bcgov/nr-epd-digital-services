@@ -10,28 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  builds:
-    name: Builds
-    permissions:
-      contents: read
-      packages: write
-      actions: write
-    uses: ./.github/workflows/_build.yml
-    strategy:
-      matrix:
-        component: [backend/gateway]
-        include:
-          - component: backend/gateway
-            triggers: ('backend/gateway/')
-
-    secrets:
-      gh_token: ${{ secrets.GITHUB_TOKEN }}
-    with:
-      component: ${{ matrix.component }}
-      img_build: ${{ github.event.number }}
-      img_fallback: prod
-      triggers: ${{ matrix.triggers }}
-
   tests:
     name: Unit Tests
     permissions:
@@ -41,7 +19,7 @@ jobs:
     uses: ./.github/workflows/_code-cov.yml
     strategy:
       matrix:
-        component: [backend/gateway, backend/cats, cats-frontend]
+        component: [backend/cats, cats-frontend]
     secrets:
       gh_token: ${{ secrets.GITHUB_TOKEN }}
     with:
@@ -83,15 +61,12 @@ jobs:
   #         SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
   #       with:
   #         args: >
-  #           -Dsonar.exclusions=backend/gateway/src/*.spec.ts,backend/users/src/*.spec.ts,backend/gateway/src/**/*.spec.ts,backend/users/src/**/*.spec.ts
   #           -Dsonar.organization=bcgov-sonarcloud
   #           -Dsonar.javascript.lcov.reportPaths=backend/coverage/lcov.info
   #           -Dsonar.cobertura.reportPaths=backend/coverage/cobertura-coverage.xml
   #           -Dsonar.project.monorepo.enabled=true
   #           -Dsonar.projectKey=${{ github.event.repository.name }}
-  #           -Dsonar.sources=backend/gateway/src/,backend/users/src/,.github/workflows/
-  #           -Dsonar.tests=backend/gateway/src/,backend/users/src/
-  #           -Dsonar.test.inclusions=backend/gateway/src/*.spec.ts,backend/users/src/*.spec.ts,backend/gateway/src/**/*.spec.ts,backend/users/src/**/*.spec.ts
+  #           -Dsonar.sources=.github/workflows/
     
   # deploys:
   #   name: Deploys
