@@ -1,33 +1,28 @@
----
-version: "3.8"
 networks:
   app-tier:
     driver: bridge
 
 services:
   database:
+    image: postgis/postgis:15-3.3
     user: postgres
     networks:
       - app-tier
-    container_name: database
+    container_name: cats-database
+    hostname: database
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: default
-    hostname: database
     ports:
       - "5433:5432"
-    expose:
-      - 5432
-    image: postgis/postgis:15-3.3
-    restart: always
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready" ]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
       timeout: 5s
       retries: 5
     volumes:
-      - /pgdata
+      - cats-pgdata:/var/lib/postgresql/data
 
   cats:
     networks:
@@ -37,115 +32,54 @@ services:
       dockerfile: ./local.Dockerfile
     container_name: cats
     hostname: cats
-    links:
-      - database
+    env_file:
+      - ./backend/cats/.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "4005:4005"
     depends_on:
       database:
         condition: service_healthy
-    expose:
-      - 4005
     volumes:
       - ./backend/cats:/app:z
+      - cats-backend-node-modules:/app/node_modules
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:4005" ]
-      interval: 1m30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
-  site-database:
-    image: postgres/postgis-debezium:15
-    user: postgres
-    networks:
-      - app-tier
-    container_name: site-database
-    build:
-      context: etl/debezium-postgis/15-3.3
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: default
-    hostname: site-database
-    restart: always
-    healthcheck:
-      test: [ "CMD-SHELL", "pg_isready" ]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:4005/graphql',r=>process.exit(0)).on('error',()=>process.exit(1))",
+        ]
       interval: 30s
-      timeout: 25s
+      timeout: 10s
       retries: 5
-    volumes:
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      start_period: 180s
 
-  sites:
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    container_name: cats-frontend
     networks:
       - app-tier
-    build:
-      context: backend/sites
-      dockerfile: ./local.Dockerfile
-    container_name: sites
-    hostname: sites
-    depends_on:
-      site-database:
-        condition: service_healthy
-    links:
-      - site-database
-    ports:
-      - "4007:4007"
-    expose:
-      - 4007
-    volumes:
-      - ./backend/sites:/app:z
-      - /app/node_modules
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:4007" ]
-      interval: 1m30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
-  graphqlgateway:
-    networks:
-      - app-tier
-    container_name: graphqlgateway
-    build:
-      context: backend/gateway
+    env_file:
+      - ./cats-frontend/.env
     environment:
-      NODE_ENV: development
-      POSTGRESQL_HOST: database
-      POSTGRESQL_USER: default
-      POSTGRESQL_PASSWORD: default
-      POSTGRESQL_DATABASE: default
-      CATS_MICROSERVICE: http://cats:4005
-      SITE_MICROSERVICE: http://sites:4007
-      CATS_MICROSERVICE_ENDPOINT: http://cats:4005/graphql
-      SITE_MICROSERVICE_ENDPOINT: http://sites:4007/graphql
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:4010" ]
-      interval: 1m30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-    hostname: graphqlgateway
-    image: node:14
-    links:
-      - database
-      - site-database
+      VITE_DOCKER: "1"
+      VITE_CODEGEN_API: http://cats:4005
     ports:
-      - "4010:4010"
+      - "3000:3000"
     depends_on:
-      - "cats"
-      - "sites"
+      cats:
+        condition: service_started
     volumes:
-      - ./backend/gateway:/app:z
-      - /app/node_modules
-    working_dir: "/app"
+      - ./cats-frontend:/app
+      - cats-frontend-node-modules:/app/node_modules
+    command: sh scripts/docker-dev.sh
 
-  userapi_doc:
-    container_name: userapi_doc
-    build:
-      context: ./backend/documentation/users
-      dockerfile: ./Dockerfile
-    restart: always
-    ports:
-      - "4001:4001"
+volumes:
+  cats-pgdata:
+    name: ${CATS_PGDATA_VOLUME:-nr-epd-digital-services_cats-pgdata}
+  cats-backend-node-modules:
+  cats-frontend-node-modules:

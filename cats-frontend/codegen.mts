@@ -6,9 +6,14 @@ import { resolve } from 'path';
 const mode = process.env.NODE_ENV || 'development';
 const env = loadEnv(mode, resolve(__dirname, './'), '');
 
+const backendApi =
+  process.env.VITE_CODEGEN_API ||
+  env.VITE_BACKEND_API ||
+  'http://localhost:4005';
+
 const config: CodegenConfig = {
   overwrite: true,
-  schema: `${env.VITE_BACKEND_API || 'http://localhost:4005'}/graphql`,
+  schema: `${backendApi}/graphql`,
   documents: ['src/**/*.graphql'],
   generates: {
     'src/generated/types.ts': {
