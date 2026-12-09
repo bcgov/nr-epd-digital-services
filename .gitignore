@@ -128,3 +128,6 @@ notes/
 .vscode/settings.json
 .vscode/launch.json
 backups/
+.cursor/
+.cursorrules
+.history/

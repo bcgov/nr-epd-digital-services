@@ -3,7 +3,9 @@
 
 set -eu
 
-if [ -z "${POSTGRES_HOST:-}" ] && [ -f .env ]; then
+# Compose injects env_file only when the container is created. Re-read the
+# mounted .env on every start so secret edits apply without recreating it.
+if [ -f .env ]; then
   set -a
   # shellcheck disable=SC1091
   . ./.env
