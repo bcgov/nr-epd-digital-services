@@ -3,6 +3,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ApplicationSearchService } from './applicationSearch.service';
 import { Application } from '../../entities/application.entity';
+import { InvoiceV2 } from '../../entities/invoiceV2.entity';
 import { LoggerService } from '../../logger/logger.service';
 import { Filter } from '../../utilities/enums/application/filter.enum';
 import { ApplicationSearchResult } from '../../dto/response/applicationSearchResponse';
@@ -463,6 +464,129 @@ describe('ApplicationSearchService', () => {
 
       expect(result).toBeInstanceOf(ApplicationSearchResult);
       expect(result.applications).toHaveLength(0);
+    });
+  });
+
+  describe('advanced filters', () => {
+    const runWithFilters = async (filters: Record<string, unknown>) => {
+      const andWhere = jest.fn().mockReturnThis();
+      const builder = {
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        andWhere,
+        orWhere: jest.fn().mockReturnThis(),
+        skip: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+      };
+      jest
+        .spyOn(repository, 'createQueryBuilder')
+        .mockReturnValue(builder as any);
+      const result = await service.searchApplications(
+        '',
+        1,
+        10,
+        Filter.ALL,
+        filters as any,
+        SortByField.ID,
+        SortByDirection.ASC,
+        null,
+      );
+      return { andWhere, result };
+    };
+
+    const callsMentioning = (andWhere: jest.Mock, text: string) =>
+      andWhere.mock.calls.filter(
+        ([condition]) =>
+          typeof condition === 'string' && condition.includes(text),
+      );
+
+    it('filters by a received-from date alone', async () => {
+      const from = new Date('2026-12-01T00:00:00.000Z');
+      const { andWhere } = await runWithFilters({ dateReceivedFrom: from });
+      const calls = callsMentioning(andWhere, 'application.receivedDate');
+      expect(calls).toEqual([
+        [
+          'application.receivedDate >= :dateReceivedFrom',
+          { dateReceivedFrom: '2026-12-01' },
+        ],
+      ]);
+    });
+
+    it('filters by a received-to date alone, through the end of that day', async () => {
+      const to = new Date('2026-12-01T00:00:00.000Z');
+      const { andWhere } = await runWithFilters({ dateReceivedTo: to });
+      const calls = callsMentioning(andWhere, 'application.receivedDate');
+      expect(calls).toEqual([
+        [
+          'application.receivedDate < :dateReceivedDayAfterTo',
+          { dateReceivedDayAfterTo: '2026-12-02' },
+        ],
+      ]);
+    });
+
+    it('bounds last-updated by UTC-midnight instants, as the list shows it', async () => {
+      const { andWhere } = await runWithFilters({
+        lastUpdatedFrom: new Date('2026-01-01T00:00:00.000Z'),
+        lastUpdatedTo: new Date('2026-01-31T00:00:00.000Z'),
+      });
+      expect(callsMentioning(andWhere, 'application.updatedDateTime')).toEqual([
+        [
+          'application.updatedDateTime >= :lastUpdatedFrom',
+          { lastUpdatedFrom: new Date('2026-01-01T00:00:00.000Z') },
+        ],
+        [
+          'application.updatedDateTime < :lastUpdatedDayAfterTo',
+          { lastUpdatedDayAfterTo: new Date('2026-02-01T00:00:00.000Z') },
+        ],
+      ]);
+    });
+
+    it('applies both bounds of the last-updated and completed ranges', async () => {
+      const { andWhere } = await runWithFilters({
+        lastUpdatedFrom: new Date('2026-01-01T00:00:00.000Z'),
+        lastUpdatedTo: new Date('2026-01-31T00:00:00.000Z'),
+        dateCompletedTo: new Date('2026-02-28T00:00:00.000Z'),
+      });
+      expect(
+        callsMentioning(andWhere, 'application.updatedDateTime'),
+      ).toHaveLength(2);
+      expect(callsMentioning(andWhere, 'application.endDate')).toHaveLength(1);
+    });
+
+    it('matches a status exactly, so "Invoice" does not match "Invoice Sent - Awaiting Payment"', async () => {
+      const { andWhere } = await runWithFilters({ status: 'Invoice' });
+      expect(callsMentioning(andWhere, 'statusType.description')).toEqual([
+        [
+          'LOWER(statusType.description) = LOWER(:filterStatus)',
+          { filterStatus: 'Invoice' },
+        ],
+      ]);
+    });
+
+    it('filters by invoice status through invoice_v2', async () => {
+      const { andWhere, result } = await runWithFilters({
+        invoiceStatus: 'Sent',
+      });
+      expect(result.error).toBeUndefined();
+      const invoiceCall = andWhere.mock.calls.find(
+        ([, params]) => params && 'filterInvoiceStatus' in params,
+      );
+      expect(invoiceCall[1]).toEqual({ filterInvoiceStatus: 'sent' });
+
+      const subQuery = {
+        select: jest.fn().mockReturnThis(),
+        from: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getQuery: jest.fn().mockReturnValue('(SELECT 1)'),
+      };
+      const sql = invoiceCall[0]({ subQuery: () => subQuery });
+      expect(sql).toBe('EXISTS (SELECT 1)');
+      expect(subQuery.from).toHaveBeenCalledWith(InvoiceV2, 'invoiceV2');
+      expect(subQuery.andWhere).toHaveBeenCalledWith(
+        'invoiceV2.invoiceStatus = :filterInvoiceStatus',
+      );
     });
   });
 });
