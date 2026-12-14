@@ -285,12 +285,9 @@ export class ApplicationSearchService {
       }
 
       if (filters.status) {
-        query.andWhere(
-          'LOWER(statusType.description) LIKE LOWER(:filterStatus)',
-          {
-            filterStatus: `%${filters.status.toLowerCase()}%`,
-          },
-        );
+        query.andWhere('LOWER(statusType.description) = LOWER(:filterStatus)', {
+          filterStatus: filters.status.trim(),
+        });
       }
 
       if (filters.priority) {
