@@ -232,7 +232,18 @@ const ParticipantTable: React.FC<IParticipantTableProps> = ({
     });
   };
 
-  const [createAppParticiant] = useCreateAppParticipantMutation();
+  const [createAppParticiant, { loading: createParticipantLoading }] =
+    useCreateAppParticipantMutation();
+
+  const [participantDialogKey, setParticipantDialogKey] = useState(0);
+  const closeParticipantModal = () => {
+    setActionType(AppParticipantsActionTypes.ViewAppParticipants);
+    setAppParticipant({
+      isAppParticipantModal: false,
+      appParticipantDetails: initialAppParticipantDetails,
+      appParticipantActionType: actionType,
+    });
+  };
 
   const handleAddAppParticipant = async (
     newParticipant: CreateAppParticipantDto,
@@ -243,14 +254,19 @@ const ParticipantTable: React.FC<IParticipantTableProps> = ({
       },
       onCompleted: () => {
         handleRefreshParticipants();
+        closeParticipantModal();
       },
       onError: (err) => {
         console.error('Error adding participant:', err);
+        notifyError('The participant could not be saved. Please try again.');
       },
     });
   };
 
-  const [updateAppParticiant] = useUpdateAppParticipantMutation();
+  const [updateAppParticiant, { loading: updateParticipantLoading }] =
+    useUpdateAppParticipantMutation();
+  const savingParticipant =
+    createParticipantLoading || updateParticipantLoading;
   const [deleteAppParticipant] = useDeleteAppParticipantMutation();
   const handleUpdateAppParticipant = async (
     updateParticipant: UpdateAppParticipantDto,
@@ -261,9 +277,11 @@ const ParticipantTable: React.FC<IParticipantTableProps> = ({
       },
       onCompleted: () => {
         handleRefreshParticipants();
+        closeParticipantModal();
       },
       onError: (err) => {
         console.error('Error updating participant:', err);
+        notifyError('The participant could not be saved. Please try again.');
       },
     });
   };
@@ -370,24 +388,24 @@ const ParticipantTable: React.FC<IParticipantTableProps> = ({
         )}
         {appParticipant.isAppParticipantModal && (
           <ModalDialog
+            key={participantDialogKey}
             cancelBtnLabel="Cancel"
             saveBtnLabel="Confirm"
             headerLabel={actionType}
+            cancelButtonDisabled={savingParticipant}
             saveButtonDisabled={
-              appParticipant.appParticipantDetails.person === '' ||
-              appParticipant.appParticipantDetails.participantRole === '' ||
-              appParticipant.appParticipantDetails.effectiveStartDate === ''
+              savingParticipant ||
+              !appParticipant.appParticipantDetails.person ||
+              !appParticipant.appParticipantDetails.participantRole ||
+              !appParticipant.appParticipantDetails.effectiveStartDate
             }
             closeHandler={(response) => {
-              if (response) {
+              if (response === true) {
+                setParticipantDialogKey((key) => key + 1);
                 saveApplicationParticipantHandler();
+                return;
               }
-              setActionType(AppParticipantsActionTypes.ViewAppParticipants);
-              setAppParticipant({
-                isAppParticipantModal: false,
-                appParticipantDetails: initialAppParticipantDetails,
-                appParticipantActionType: actionType,
-              });
+              closeParticipantModal();
             }}
           >
             <Form
