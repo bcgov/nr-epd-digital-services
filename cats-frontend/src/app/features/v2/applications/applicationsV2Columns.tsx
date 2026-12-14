@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import type { ColumnDef, VisibilityState } from '@tanstack/react-table';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ExternalLink, FileLinesIcon } from '../../../components/common/icon';
 import { formatDateUTC } from '../../../helpers/utility';
 import StaffAssigned from './StaffAssigned';
@@ -8,6 +9,35 @@ import { isSortableColumnId } from './applicationsV2Sort';
 import styles from './applicationsV2Columns.module.css';
 
 export type ApplicationV2Row = ApplicationsSearchResult['applications'][number];
+
+type ApplicationDetailLinkProps = {
+  applicationId: string;
+  className?: string;
+  'aria-label'?: string;
+  children: ReactNode;
+};
+
+const ApplicationDetailLink = ({
+  applicationId,
+  className,
+  'aria-label': ariaLabel,
+  children,
+}: ApplicationDetailLinkProps) => {
+  const { search } = useLocation();
+  return (
+    <Link
+      to={`/applications/${applicationId}`}
+      state={{
+        from: 'Applications',
+        applicationsListSearch: search,
+      }}
+      className={className}
+      aria-label={ariaLabel}
+    >
+      {children}
+    </Link>
+  );
+};
 
 /** Columns hidden by default (v1 parity). Omitted ids are visible. */
 export const DEFAULT_APPLICATIONS_V2_COLUMN_VISIBILITY: VisibilityState = {
@@ -42,7 +72,9 @@ export const applicationsV2Columns: ColumnDef<ApplicationV2Row, unknown>[] = [
     accessorKey: 'id',
     header: 'Application ID',
     cell: ({ row }) => (
-      <Link to={`/applications/${row.original.id}`}>{row.original.id}</Link>
+      <ApplicationDetailLink applicationId={row.original.id}>
+        {row.original.id}
+      </ApplicationDetailLink>
     ),
   }),
   withSortFlag({
@@ -149,14 +181,14 @@ export const applicationsV2Columns: ColumnDef<ApplicationV2Row, unknown>[] = [
     header: 'View',
     enableHiding: false,
     cell: ({ row }) => (
-      <Link
-        to={`/applications/${row.original.id}`}
+      <ApplicationDetailLink
+        applicationId={row.original.id}
         className="data-table__action-link"
         aria-label={`View application ${row.original.id}`}
       >
         <FileLinesIcon aria-hidden />
         View
-      </Link>
+      </ApplicationDetailLink>
     ),
   }),
   withSortFlag({
