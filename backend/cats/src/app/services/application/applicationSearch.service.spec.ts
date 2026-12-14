@@ -3,6 +3,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ApplicationSearchService } from './applicationSearch.service';
 import { Application } from '../../entities/application.entity';
+import { InvoiceV2 } from '../../entities/invoiceV2.entity';
 import { LoggerService } from '../../logger/logger.service';
 import { Filter } from '../../utilities/enums/application/filter.enum';
 import { ApplicationSearchResult } from '../../dto/response/applicationSearchResponse';
@@ -368,6 +369,60 @@ describe('ApplicationSearchService', () => {
       'application.app_type_id = :filterApplicationType',
       { filterApplicationType: 3 },
     );
+  });
+
+  describe('invoice status filter', () => {
+    const runWithFilters = async (filters: Record<string, unknown>) => {
+      const andWhere = jest.fn().mockReturnThis();
+      const builder = {
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        andWhere,
+        orWhere: jest.fn().mockReturnThis(),
+        skip: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+      };
+      jest
+        .spyOn(repository, 'createQueryBuilder')
+        .mockReturnValue(builder as any);
+      const result = await service.searchApplications(
+        '',
+        1,
+        10,
+        Filter.ALL,
+        filters as any,
+        SortByField.ID,
+        SortByDirection.ASC,
+        null,
+      );
+      return { andWhere, result };
+    };
+
+    it('filters by invoice status through invoice_v2', async () => {
+      const { andWhere, result } = await runWithFilters({
+        invoiceStatus: 'Sent',
+      });
+      expect(result.error).toBeUndefined();
+      const invoiceCall = andWhere.mock.calls.find(
+        ([, params]) => params && 'filterInvoiceStatus' in params,
+      );
+      expect(invoiceCall[1]).toEqual({ filterInvoiceStatus: 'sent' });
+
+      const subQuery = {
+        select: jest.fn().mockReturnThis(),
+        from: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getQuery: jest.fn().mockReturnValue('(SELECT 1)'),
+      };
+      const sql = invoiceCall[0]({ subQuery: () => subQuery });
+      expect(sql).toBe('EXISTS (SELECT 1)');
+      expect(subQuery.from).toHaveBeenCalledWith(InvoiceV2, 'invoiceV2');
+      expect(subQuery.andWhere).toHaveBeenCalledWith(
+        'invoiceV2.invoiceStatus = :filterInvoiceStatus',
+      );
+    });
   });
 
   describe('searchApplicationsById', () => {

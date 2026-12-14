@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Brackets } from 'typeorm';
 import { Application } from '../../entities/application.entity';
+import { InvoiceV2 } from '../../entities/invoiceV2.entity';
 import { AppStatus } from '../../entities/appStatus.entity';
 import { ApplicationSubmission } from '../../entities/applicationSubmission.entity';
 import { ApplicationSearchResult } from '../../dto/response/applicationSearchResponse';
@@ -330,12 +331,19 @@ export class ApplicationSearchService {
       }
 
       if (filters.invoiceStatus) {
-        query.leftJoinAndSelect('application.invoices', 'invoice');
+        // Live invoices are in invoice_v2; `application.invoices` maps the
+        // legacy table, which has no status column.
         query.andWhere(
-          'LOWER(invoice.status) LIKE LOWER(:filterInvoiceStatus)',
-          {
-            filterInvoiceStatus: `%${filters.invoiceStatus.toLowerCase()}%`,
-          },
+          (qb) =>
+            'EXISTS ' +
+            qb
+              .subQuery()
+              .select('1')
+              .from(InvoiceV2, 'invoiceV2')
+              .where('invoiceV2.applicationId = application.id')
+              .andWhere('invoiceV2.invoiceStatus = :filterInvoiceStatus')
+              .getQuery(),
+          { filterInvoiceStatus: filters.invoiceStatus.toLowerCase() },
         );
       }
 
