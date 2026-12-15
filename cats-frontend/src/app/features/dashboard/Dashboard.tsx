@@ -7,12 +7,54 @@ import {
   useGetApplicationsQuery,
   useGetRecentViewedApplicationsQuery,
 } from './graphql/dashboard.generated';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Button } from '../../components/button/Button';
 import { FileCirclePlusIcon } from '../../components/common/icon';
 import { actionRequiredColumns } from './DashboardConfig';
 import { DashboardWidgetProps } from './IDashboard';
 import { RequestStatus } from '../../helpers/requests/status';
+
+/**
+ * Keep the first row for each application.
+ * The API returns newest-first. A repeated application id is an older visit.
+ */
+export function latestViewPerApplication<
+  T extends { applicationId?: number | null },
+>(applications: T[]): T[] {
+  const seen = new Set<string>();
+  return applications.filter((application) => {
+    if (application?.applicationId == null) {
+      return true;
+    }
+    const key = String(application.applicationId);
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+}
+
+function recentCardLabel(application: {
+  applicationId?: number | null;
+  applicationType?: string | null;
+  siteId?: number | string | null;
+  address?: string | null;
+}): string {
+  const parts = [
+    application?.applicationType?.trim() || '',
+    application?.siteId != null ? String(application.siteId).trim() : '',
+    application?.address?.trim() || '',
+  ].filter((part) => part.length > 0);
+
+  if (parts.length > 0) {
+    return parts.join(', ');
+  }
+  if (application?.applicationId != null) {
+    return `Application ${application.applicationId}`;
+  }
+  return 'Recent application';
+}
 
 /**
  * A widget that displays a list of cards.
@@ -37,26 +79,31 @@ export const DashboardCardsWidget: React.FC<DashboardWidgetProps> = ({
       {/* If there are applications, render them as cards */}
       {data && data.length > 0 ? (
         <div className="dashboard-card-container">
-          {[...data]?.reverse()?.map((application: any, index: number) => (
-            <div
-              key={index}
-              className="dashboard-card"
-              onClick={() => onButtonClick?.(application)}
-            >
-              {/* Application type */}
-              <div className="dashboard-card-title">
-                {application?.applicationType?.trim() || ''}
-              </div>
-              {/* Application ID */}
-              <div className="dashboard-card-id">
-                {application?.siteId || ''}
-              </div>
-              {/* Application address */}
-              <div className="dashboard-card-address">
-                {application?.address?.trim() || ''}
-              </div>
-            </div>
-          ))}
+          {latestViewPerApplication([...data]).map(
+            (application: any, index: number) => {
+              const label = recentCardLabel(application);
+              return (
+                <Link
+                  key={application?.applicationId ?? `recent-${index}`}
+                  className="dashboard-card"
+                  to={`/applications/${application?.applicationId}`}
+                  state={{ from: 'Dashboard' }}
+                  aria-label={label}
+                  onClick={() => onButtonClick?.(application)}
+                >
+                  <div className="dashboard-card-title">
+                    {application?.applicationType?.trim() || ''}
+                  </div>
+                  <div className="dashboard-card-id">
+                    {application?.siteId || ''}
+                  </div>
+                  <div className="dashboard-card-address">
+                    {application?.address?.trim() || ''}
+                  </div>
+                </Link>
+              );
+            },
+          )}
         </div>
       ) : (
         /* If there are no applications, display a message */
@@ -114,7 +161,6 @@ export const DashboardActionRequiredWidget: React.FC<DashboardWidgetProps> = ({
  * @return {JSX.Element} The dashboard page content.
  */
 const Dashboard = () => {
-  const navigate = useNavigate();
   const loggedInUser = getUser();
   const [name, setName] = useState('');
 
@@ -143,18 +189,6 @@ const Dashboard = () => {
       : setName('');
   }, [loggedInUser]);
 
-  /**
-   * Handle the click event on the recent viewed applications.
-   * @param {any} data The application data.
-   */
-  const handleRecentViewClick = (data: any) => {
-    navigate(`/applications/${data?.applicationId}`, {
-      state: {
-        from: 'Dashboard',
-      },
-    });
-  };
-
   return (
     <PageContainer role="Dashboard">
       <h1 className="dashboard-title">Welcome{name}</h1>
@@ -174,7 +208,6 @@ const Dashboard = () => {
       {!recentViewedLoading && (
         <DashboardCardsWidget
           data={recentViewedData?.getRecentViewedApplications?.data || []}
-          onButtonClick={handleRecentViewClick}
           title={'Recent'}
         />
       )}

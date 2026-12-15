@@ -152,12 +152,71 @@ describe('Dashboard Component', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText('Permit');
-    fireEvent.click(screen.getByText('Permit'));
-
-    expect(mockNavigate).toHaveBeenCalledWith('/applications/101', {
-      state: { from: 'Dashboard' },
+    const permitCard = await screen.findByRole('link', {
+      name: /Permit, 202, 123 Test Street/i,
     });
+    expect(permitCard).toHaveAttribute('href', '/applications/101');
+    expect(permitCard.tagName).toBe('A');
+  });
+
+  it('renders one link when several recent views open the same application', async () => {
+    const duplicateMocks = [
+      {
+        request: {
+          query: GetRecentViewedApplicationsDocument,
+        },
+        result: {
+          data: {
+            getRecentViewedApplications: {
+              httpStatusCode: 200,
+              success: true,
+              message: 'Fetched',
+              timestamp: new Date().toISOString(),
+              data: [
+                {
+                  applicationId: 101,
+                  siteId: 2,
+                  address: 'New address',
+                  applicationType: 'Permit',
+                },
+                {
+                  applicationId: 102,
+                  siteId: 3,
+                  address: '456 Another Ave',
+                  applicationType: 'License',
+                },
+                {
+                  applicationId: 101,
+                  siteId: 1,
+                  address: 'Old address',
+                  applicationType: 'Permit',
+                },
+              ],
+            },
+          },
+        },
+      },
+      mocks[1],
+    ];
+
+    render(
+      <MemoryRouter>
+        <MockedProvider mocks={duplicateMocks} addTypename={false}>
+          <Dashboard />
+        </MockedProvider>
+      </MemoryRouter>,
+    );
+
+    const permitCard = await screen.findByRole('link', {
+      name: /New address/i,
+    });
+    const cards = screen.getAllByRole('link', { name: /Permit|License/i });
+    expect(cards.map((card) => card.getAttribute('href'))).toEqual([
+      '/applications/101',
+      '/applications/102',
+    ]);
+    expect(permitCard).toHaveAttribute('href', '/applications/101');
+    expect(screen.queryByText('Old address')).not.toBeInTheDocument();
   });
 
   it('shows fallback when no applications returned', async () => {
@@ -230,23 +289,28 @@ describe('Dashboard Component', () => {
     });
   });
 
-  it('DashboardCardsWidget invokes onButtonClick when card is clicked', async () => {
+  it('DashboardCardsWidget renders each card as a link to its application', () => {
     const mockClick = vi.fn();
 
     render(
-      <DashboardCardsWidget
-        data={[
-          {
-            applicationType: 'TestApp',
-            siteId: 111,
-            address: '777 Road',
-          },
-        ]}
-        onButtonClick={mockClick}
-      />,
+      <MemoryRouter>
+        <DashboardCardsWidget
+          data={[
+            {
+              applicationId: 111,
+              applicationType: 'TestApp',
+              siteId: 111,
+              address: '777 Road',
+            },
+          ]}
+          onButtonClick={mockClick}
+        />
+      </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByText('TestApp'));
+    const card = screen.getByRole('link', { name: /TestApp/i });
+    expect(card).toHaveAttribute('href', '/applications/111');
+    fireEvent.click(card);
     expect(mockClick).toHaveBeenCalledWith(
       expect.objectContaining({ siteId: 111 }),
     );

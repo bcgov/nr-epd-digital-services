@@ -70,6 +70,11 @@ a.custom-dashboard-input-txt:hover {
   justify-content: space-between;
 }
 
+a.dashboard-card {
+  color: inherit;
+  text-decoration: none;
+}
+
 .dashboard-card {
   display: flex;
   flex-direction: column;
@@ -83,6 +88,11 @@ a.custom-dashboard-input-txt:hover {
   max-width: 100%;
   box-sizing: border-box;
   cursor: pointer;
+}
+
+.dashboard-card:focus-visible {
+  outline: 2px solid var(--surface-color-border-active, #2e5dd7);
+  outline-offset: 2px;
 }
 
 .dashboard-card:hover {

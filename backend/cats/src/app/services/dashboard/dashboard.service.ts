@@ -14,7 +14,7 @@ export class DashboardService {
     private readonly loggerService: LoggerService,
     private readonly siteService: SiteService,
     private readonly dataSource: DataSource,
-  ) { }
+  ) {}
 
   async getRecentViewedApplications(user: any) {
     this.loggerService.log(
@@ -28,15 +28,11 @@ export class DashboardService {
         );
         return null;
       }
-      const recentViewedApplication =
-        await this.recentViewedApplicationRepository.find({
-          where: { userId: userId },
-          order: { visitedDateTime: 'ASC' },
-        });
+      const recentViewedApplication = await this.findRecentViewsForUser(userId);
       this.loggerService.log(
         'DashboardService.getRecentViewedApplication() end',
       );
-      return recentViewedApplication;
+      return this.latestViewPerApplication(recentViewedApplication);
     } catch (error) {
       this.loggerService.error(
         `Error in getRecentViewedApplication: ${error.message}`,
@@ -188,29 +184,64 @@ export class DashboardService {
         );
       }
 
+      let siteAddress = '';
+      const siteInfo = site?.findSiteBySiteIdLoggedInUser?.data;
+      if (siteInfo) {
+        siteAddress = `${siteInfo?.addrLine_1 ?? ''}
+                                ${siteInfo?.addrLine_2 ?? ''}
+                                ${siteInfo?.addrLine_3 ?? ''}
+                                ${siteInfo?.addrLine_4 ?? ''}`;
+      }
+
       const maxVisitedApplications = 4; // Maximum number of recently visited applications to keep
-      const recentlyVisitedApplications =
-        await this.getRecentViewedApplications(userInfo);
+      const recentlyVisitedApplications = await this.findRecentViewsForUser(
+        userId,
+      );
       this.loggerService.log(
         `Found ${recentlyVisitedApplications.length} recently visited applications for user: ${userId}`,
       );
 
-      //currently existed recently visited applications for user
-      const existingApplications = recentlyVisitedApplications.find(
+      // Match on the application, not the site. One application can be stored
+      // once per site, and every card opens the same application.
+      const matchingApplications = recentlyVisitedApplications.filter(
         (app) =>
-          app.applicationId === application?.id &&
           app.userId === userId &&
-          app.siteId === application?.siteId,
+          String(app.applicationId) === String(application?.id),
       );
       this.loggerService.log(
         `Found existing recently visited applications for user: ${userId} and application ID: ${application?.id} and site ID: ${application?.siteId}`,
       );
 
-      if (existingApplications) {
+      if (matchingApplications.length > 0) {
+        const existingApplications = matchingApplications.reduce(
+          (latest, app) =>
+            this.visitedTime(app) >= this.visitedTime(latest) ? app : latest,
+        );
+        const duplicateApplications = matchingApplications.filter(
+          (app) => app !== existingApplications,
+        );
+        if (duplicateApplications.length > 0) {
+          this.loggerService.log(
+            `Removing ${duplicateApplications.length} duplicate recently visited application rows for user: ${userId}, application ID: ${application?.id}`,
+          );
+          await this.recentViewedApplicationRepository.remove(
+            duplicateApplications,
+          );
+        }
         this.loggerService.log(
           `Updating existing recently visited application for user: ${userId}, application ID: ${application?.id} and site ID: ${application?.siteId}`,
         );
         existingApplications.visitedDateTime = new Date();
+        existingApplications.applicationType =
+          application?.appType?.description ??
+          existingApplications.applicationType;
+        existingApplications.visitedBy =
+          userInfo?.givenName || existingApplications.visitedBy;
+        if (siteInfo) {
+          existingApplications.siteId =
+            siteInfo.id ?? existingApplications.siteId;
+          existingApplications.address = siteAddress.trim();
+        }
         const updatedRecentViewedApplication =
           await this.recentViewedApplicationRepository.save(
             existingApplications,
@@ -221,28 +252,30 @@ export class DashboardService {
         return updatedRecentViewedApplication;
       } else {
         // If the user has more than the maximum number of recently visited applications, delete the oldest ones
-        if (recentlyVisitedApplications.length >= maxVisitedApplications) {
+        const uniqueApplicationCount = new Set(
+          recentlyVisitedApplications.map((app) => String(app.applicationId)),
+        ).size;
+        if (uniqueApplicationCount >= maxVisitedApplications) {
           const applicationsToDelete = recentlyVisitedApplications[0];
+          const oldestRows = recentlyVisitedApplications.filter(
+            (app) =>
+              String(app.applicationId) ===
+              String(applicationsToDelete?.applicationId),
+          );
           this.loggerService.log(
             `Deleting oldest recently visited application for user: ${userId}, application ID: ${applicationsToDelete?.applicationId} and site ID: ${applicationsToDelete?.siteId}`,
           );
-          await this.recentViewedApplicationRepository.remove(
-            applicationsToDelete,
-          );
+          if (oldestRows.length === 1) {
+            await this.recentViewedApplicationRepository.remove(oldestRows[0]);
+          } else {
+            await this.recentViewedApplicationRepository.remove(oldestRows);
+          }
         }
 
         // Create a new RecentViewedApplication entry
         this.loggerService.log(
           `Creating recent viewed application for user: ${userId}, application ID: ${application?.id}`,
         );
-        let siteAddress = '';
-        const siteInfo = site?.findSiteBySiteIdLoggedInUser?.data;
-        if (siteInfo) {
-          siteAddress = `${siteInfo?.addrLine_1 ?? ''}
-                                ${siteInfo?.addrLine_2 ?? ''}
-                                ${siteInfo?.addrLine_3 ?? ''}
-                                ${siteInfo?.addrLine_4 ?? ''}`;
-        }
 
         const recentViewedApplication = new RecentViewedApplication();
         recentViewedApplication.userId = userId;
@@ -251,7 +284,8 @@ export class DashboardService {
           application?.appType.description;
         recentViewedApplication.visitedBy = userInfo?.givenName || '';
         recentViewedApplication.visitedDateTime = new Date();
-        recentViewedApplication.siteId = site?.findSiteBySiteIdLoggedInUser?.data?.id ?? null;
+        recentViewedApplication.siteId =
+          site?.findSiteBySiteIdLoggedInUser?.data?.id ?? null;
 
         recentViewedApplication.address = siteAddress.trim();
 
@@ -271,5 +305,41 @@ export class DashboardService {
       );
       throw error;
     }
+  }
+
+  private findRecentViewsForUser(userId: string) {
+    return this.recentViewedApplicationRepository.find({
+      where: { userId },
+      order: { visitedDateTime: 'ASC' },
+    });
+  }
+
+  private visitedTime(entry: {
+    visitedDateTime?: Date | string | null;
+  }): number {
+    const time = new Date(entry?.visitedDateTime).getTime();
+    return Number.isNaN(time) ? 0 : time;
+  }
+
+  /**
+   * Recent views are unique per site, so the same application can be stored
+   * more than once. Keep the newest visit for each application and return
+   * the newest application first. The repository query stays oldest-first
+   * so the save path can drop the oldest row.
+   */
+  private latestViewPerApplication(
+    rows: RecentViewedApplication[],
+  ): RecentViewedApplication[] {
+    const latestByApplication = new Map<string, RecentViewedApplication>();
+    for (const row of rows) {
+      const key = String(row.applicationId);
+      const current = latestByApplication.get(key);
+      if (!current || this.visitedTime(row) >= this.visitedTime(current)) {
+        latestByApplication.set(key, row);
+      }
+    }
+    return [...latestByApplication.values()].sort(
+      (a, b) => this.visitedTime(b) - this.visitedTime(a),
+    );
   }
 }
