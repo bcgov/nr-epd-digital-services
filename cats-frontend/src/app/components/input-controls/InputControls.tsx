@@ -23,6 +23,7 @@ import {
 import { Link as RouterLink } from 'react-router-dom';
 import { v4 } from 'uuid';
 import Dropdown from 'react-bootstrap/Dropdown';
+import type { DropdownMenuProps } from 'react-bootstrap/DropdownMenu';
 import SearchInput from '../search/SearchInput';
 import Avatar from '../avatar/Avatar';
 import { RequestStatus } from '../../helpers/requests/status';
@@ -1016,6 +1017,25 @@ export const TextAreaInput: React.FC<InputProps> = ({
   );
 };
 
+const dropdownSearchPopperConfig: DropdownMenuProps['popperConfig'] = {
+  strategy: 'fixed',
+  modifiers: [
+    {
+      name: 'sameWidth',
+      enabled: true,
+      phase: 'beforeWrite',
+      requires: ['computeStyles'],
+      fn: ({ state }) => {
+        state.styles.popper.width = `${state.rects.reference.width}px`;
+      },
+      effect: ({ state }) => {
+        const reference = state.elements.reference as HTMLElement;
+        state.elements.popper.style.width = `${reference.offsetWidth}px`;
+      },
+    },
+  ],
+};
+
 export const DropdownSearchInput: React.FC<InputProps> = ({
   label,
   placeholder,
@@ -1148,7 +1168,11 @@ export const DropdownSearchInput: React.FC<InputProps> = ({
               : // ? value
                 placeholder}
           </Dropdown.Toggle>
-          <Dropdown.Menu className="custom-dropdown-menu" ref={divRef}>
+          <Dropdown.Menu
+            className="custom-dropdown-menu"
+            popperConfig={dropdownSearchPopperConfig}
+            ref={divRef}
+          >
             <div className="mx-2">
               <SearchInput
                 label={modifiedLabelForSearch}
