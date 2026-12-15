@@ -214,6 +214,26 @@ describe('applicationsV2Columns', () => {
     vi.unstubAllEnvs();
   });
 
+  it('does not link a blank Site ID to Site Registry', () => {
+    const siteIdCell = () => {
+      const table = screen.getByRole('table', { name: 'Applications' });
+      const headers = within(table).getAllByRole('columnheader');
+      const siteIndex = headers.indexOf(
+        screen.getByRole('columnheader', { name: 'Site ID' }),
+      );
+      return within(table).getAllByRole('cell')[siteIndex];
+    };
+
+    const { unmount } = renderColumnsTable({ ...sampleRow, siteId: '' });
+    expect(siteIdCell()).toHaveTextContent('');
+    expect(within(siteIdCell()).queryByRole('link')).not.toBeInTheDocument();
+    unmount();
+
+    renderColumnsTable({ ...sampleRow, siteId: '   ' });
+    expect(siteIdCell()).toHaveTextContent('');
+    expect(within(siteIdCell()).queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('navigates Manage Staff to the assignment screen for the row', () => {
     renderColumnsTable();
 
