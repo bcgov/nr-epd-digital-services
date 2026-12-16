@@ -321,6 +321,51 @@ describe('ApplicationSearchService', () => {
     );
   });
 
+  describe('status filter', () => {
+    const runWithFilters = async (filters: Record<string, unknown>) => {
+      const andWhere = jest.fn().mockReturnThis();
+      const builder = {
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        andWhere,
+        orWhere: jest.fn().mockReturnThis(),
+        skip: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+      };
+      jest
+        .spyOn(repository, 'createQueryBuilder')
+        .mockReturnValue(builder as any);
+      const result = await service.searchApplications(
+        '',
+        1,
+        10,
+        Filter.ALL,
+        filters as any,
+        SortByField.ID,
+        SortByDirection.ASC,
+        null,
+      );
+      return { andWhere, result };
+    };
+
+    const callsMentioning = (andWhere: jest.Mock, text: string) =>
+      andWhere.mock.calls.filter(
+        ([condition]) =>
+          typeof condition === 'string' && condition.includes(text),
+      );
+
+    it('matches a status exactly, so "Invoice" does not match "Invoice Sent - Awaiting Payment"', async () => {
+      const { andWhere } = await runWithFilters({ status: 'Invoice' });
+      expect(callsMentioning(andWhere, 'statusType.description')).toEqual([
+        [
+          'LOWER(statusType.description) = LOWER(:filterStatus)',
+          { filterStatus: 'Invoice' },
+        ],
+      ]);
+    });
+  });
+
   it('should filter applications by applicationType using app_type_id', async () => {
     const mockApplication = new Application();
     mockApplication.id = 1;
