@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { VisibilityState } from '@tanstack/react-table';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { formatDateUTC } from '../../../helpers/utility';
 import { DataTable } from '../../../components/data-table';
 import {
@@ -134,6 +134,68 @@ describe('applicationsV2Columns', () => {
     expect(
       screen.getByRole('link', { name: 'View application 42' }),
     ).toHaveAttribute('href', '/applications/42');
+  });
+
+  it('passes the current list query in router state from Application ID and View links', () => {
+    const query =
+      '?applicationType=5&page=1&search=harbour&sortBy=LastUpdated&sortByDir=Descending';
+
+    const DetailRouteProbe = () => {
+      const location = useLocation();
+      return (
+        <div>
+          <output data-testid="detail-pathname">{location.pathname}</output>
+          <output data-testid="detail-state">
+            {JSON.stringify(location.state)}
+          </output>
+        </div>
+      );
+    };
+
+    const renderListRoute = () =>
+      render(
+        <MemoryRouter initialEntries={[`/applications${query}`]}>
+          <Routes>
+            <Route
+              path="/applications"
+              element={
+                <DataTable
+                  data={[sampleRow]}
+                  columns={applicationsV2Columns}
+                  ariaLabel="Applications"
+                  getRowId={(r) => r.id}
+                />
+              }
+            />
+            <Route path="/applications/:id" element={<DetailRouteProbe />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+    const idRender = renderListRoute();
+    fireEvent.click(screen.getByRole('link', { name: '42' }));
+    expect(screen.getByTestId('detail-pathname')).toHaveTextContent(
+      '/applications/42',
+    );
+    expect(
+      JSON.parse(screen.getByTestId('detail-state').textContent ?? 'null'),
+    ).toEqual({
+      from: 'Applications',
+      applicationsListSearch: query,
+    });
+    idRender.unmount();
+
+    renderListRoute();
+    fireEvent.click(screen.getByRole('link', { name: 'View application 42' }));
+    expect(screen.getByTestId('detail-pathname')).toHaveTextContent(
+      '/applications/42',
+    );
+    expect(
+      JSON.parse(screen.getByTestId('detail-state').textContent ?? 'null'),
+    ).toEqual({
+      from: 'Applications',
+      applicationsListSearch: query,
+    });
   });
 
   it('links Site ID to the external Site Registry', () => {
