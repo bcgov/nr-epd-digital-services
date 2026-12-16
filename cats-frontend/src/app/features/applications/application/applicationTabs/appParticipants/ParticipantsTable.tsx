@@ -376,7 +376,7 @@ const ParticipantTable: React.FC<IParticipantTableProps> = ({
             saveButtonDisabled={
               appParticipant.appParticipantDetails.person === '' ||
               appParticipant.appParticipantDetails.participantRole === '' ||
-              appParticipant.appParticipantDetails.effectiveStartDate === ''
+              !appParticipant.appParticipantDetails.effectiveStartDate
             }
             closeHandler={(response) => {
               if (response) {
