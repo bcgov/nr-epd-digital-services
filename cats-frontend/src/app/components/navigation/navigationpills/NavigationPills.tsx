@@ -57,9 +57,19 @@ const NavigationPills: React.FC<INavigationPills> = ({
         segments.pop();
       }
       // Land on default tab (Application) without creating .../details/application
-      navigate(`/${[...segments, defaultPath].join('/')}`, { replace: true });
+      navigate(`/${[...segments, defaultPath].join('/')}`, {
+        replace: true,
+        state: location.state,
+      });
     }
-  }, [location.pathname, navigate, id, navigationItems, defaultPath]);
+  }, [
+    location.pathname,
+    location.state,
+    navigate,
+    id,
+    navigationItems,
+    defaultPath,
+  ]);
 
   const handlePillClick = (tabKey: string) => {
     const component = navigationItems.find((item) => item.value === tabKey);
@@ -73,7 +83,9 @@ const NavigationPills: React.FC<INavigationPills> = ({
       if (allTabPaths.has(lastSegment)) {
         segments.pop();
       }
-      navigate(`/${[...segments, component.path].join('/')}`);
+      navigate(`/${[...segments, component.path].join('/')}`, {
+        state: location.state,
+      });
     }
   };
 
