@@ -244,6 +244,7 @@ input::placeholder {
   min-width: 100%;
   overflow-y: auto;
   overflow-x: auto;
+  overscroll-behavior: contain;
 }
 .custom-min-height {
   min-height: 30px;
@@ -305,7 +306,8 @@ input::placeholder {
   }
 }
 
-.custom-dropdown-menu {
+.dropdown-menu.custom-dropdown-menu {
+  position: fixed;
   padding: var(--layout-padding-medium) 0px var(--layout-margin-medium) 0px;
   gap: 8px;
   border-radius: var(--layout-border-radius-medium);
@@ -313,6 +315,7 @@ input::placeholder {
   box-shadow: 0px 6.4px 14.4px 0px #00000021;
   box-shadow: 0px 1.2px 3.6px 0px #0000001a;
   max-width: 100%;
+  z-index: 2100;
 }
 
 .dropdown {

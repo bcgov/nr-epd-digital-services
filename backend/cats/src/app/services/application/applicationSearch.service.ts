@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Brackets } from 'typeorm';
+import { Repository, Brackets, SelectQueryBuilder } from 'typeorm';
 import { Application } from '../../entities/application.entity';
 import { AppStatus } from '../../entities/appStatus.entity';
 import { ApplicationSubmission } from '../../entities/applicationSubmission.entity';
@@ -99,6 +99,41 @@ export class ApplicationSearchService {
         : value;
     }
     return String(data);
+  }
+
+  private applyDateRange(
+    query: SelectQueryBuilder<Application>,
+    column: string,
+    columnKind: 'date' | 'timestamp',
+    paramPrefix: string,
+    from?: Date,
+    to?: Date,
+  ): void {
+    const bound = (instant: Date): Date | string =>
+      columnKind === 'date' ? this.calendarDay(instant) : instant;
+    if (from) {
+      query.andWhere(`${column} >= :${paramPrefix}From`, {
+        [`${paramPrefix}From`]: bound(this.utcMidnight(from)),
+      });
+    }
+    if (to) {
+      const dayAfter = this.utcMidnight(to);
+      dayAfter.setUTCDate(dayAfter.getUTCDate() + 1);
+      query.andWhere(`${column} < :${paramPrefix}DayAfterTo`, {
+        [`${paramPrefix}DayAfterTo`]: bound(dayAfter),
+      });
+    }
+  }
+
+  /** The filter's day as sent: a YYYY-MM-DD value parses to UTC midnight. */
+  private utcMidnight(date: Date): Date {
+    const midnight = new Date(date);
+    midnight.setUTCHours(0, 0, 0, 0);
+    return midnight;
+  }
+
+  private calendarDay(date: Date): string {
+    return date.toISOString().slice(0, 10);
   }
 
   async searchApplications(
@@ -296,35 +331,30 @@ export class ApplicationSearchService {
         });
       }
 
-      if (filters.dateReceivedFrom && filters.dateReceivedTo) {
-        query.andWhere(
-          'application.receivedDate BETWEEN :dateReceivedFrom AND :dateReceivedTo',
-          {
-            dateReceivedFrom: filters.dateReceivedFrom,
-            dateReceivedTo: filters.dateReceivedTo,
-          },
-        );
-      }
-
-      if (filters.lastUpdatedFrom && filters.lastUpdatedTo) {
-        query.andWhere(
-          'application.updatedDateTime BETWEEN :lastUpdatedFrom AND :lastUpdatedTo',
-          {
-            lastUpdatedFrom: filters.lastUpdatedFrom,
-            lastUpdatedTo: filters.lastUpdatedTo,
-          },
-        );
-      }
-
-      if (filters.dateCompletedFrom && filters.dateCompletedTo) {
-        query.andWhere(
-          'application.endDate BETWEEN :dateCompletedFrom AND :dateCompletedTo',
-          {
-            dateCompletedFrom: filters.dateCompletedFrom,
-            dateCompletedTo: filters.dateCompletedTo,
-          },
-        );
-      }
+      this.applyDateRange(
+        query,
+        'application.receivedDate',
+        'date',
+        'dateReceived',
+        filters.dateReceivedFrom,
+        filters.dateReceivedTo,
+      );
+      this.applyDateRange(
+        query,
+        'application.updatedDateTime',
+        'timestamp',
+        'lastUpdated',
+        filters.lastUpdatedFrom,
+        filters.lastUpdatedTo,
+      );
+      this.applyDateRange(
+        query,
+        'application.endDate',
+        'date',
+        'dateCompleted',
+        filters.dateCompletedFrom,
+        filters.dateCompletedTo,
+      );
 
       if (filters.invoiceStatus) {
         query.leftJoinAndSelect('application.invoices', 'invoice');
