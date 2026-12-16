@@ -19,13 +19,24 @@ import {
   printApplicationFormAsPdf,
 } from './ApplicationActionsConfig';
 import { notifyError } from '../../../components/alert/Alert';
+import {
+  buildApplicationBackLocation,
+  type ApplicationDetailsLocationState,
+} from './applicationBackLocation';
 
 const ApplicationDetails = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { id = '' } = useParams();
-  const fromScreen = location.state?.from || 'Applications'; // Default to "Unknown Screen" if no state is passed
+  const locationState =
+    (location.state as ApplicationDetailsLocationState | null) ?? null;
+  const fromScreen = locationState?.from || 'Applications'; // Default to "Unknown Screen" if no state is passed
   const fromScreenRef = useRef(fromScreen);
+  const applicationsListSearchRef = useRef(
+    typeof locationState?.applicationsListSearch === 'string'
+      ? locationState.applicationsListSearch
+      : '',
+  );
   const applicationId = parseInt(id, 10);
   const [isVisible, setIsVisible] = useState(false);
 
@@ -49,7 +60,12 @@ const ApplicationDetails = () => {
   );
 
   const onClickBackButton = () => {
-    navigate(`/${fromScreenRef.current.replace(/\s+/g, '').toLowerCase()}`);
+    navigate(
+      buildApplicationBackLocation(
+        fromScreenRef.current,
+        applicationsListSearchRef.current,
+      ),
+    );
   };
 
   const handleActionClick = useCallback(
