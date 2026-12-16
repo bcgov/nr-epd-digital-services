@@ -10,7 +10,7 @@
   margin-top: 3px;
   padding-left: 0;
   padding-right: 0;
-  height: 100%;
+  height: auto;
 }
 
 .btn-primary {
@@ -28,10 +28,8 @@
 }
 
 #main {
-  max-height: 65vh;
   padding: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: visible;
   font-size: 16px;
   font-family:
     Nunito Sans,
