@@ -1,6 +1,7 @@
 import ModalDialog from '@cats/components/modaldialog/ModalDialog';
 import { getNoteFormFields } from '../applicationNotesTableConfig';
-import { FC } from 'react';
+import { FC, useState } from 'react';
+import { notifyError } from '@cats/components/alert/Alert';
 import Form from '@cats/components/form/Form';
 import {
   useCreateApplicationNoteMutation,
@@ -45,11 +46,17 @@ export const NoteModal: FC<NoteModalProps> = ({
   refetchTableData,
   selectedNoteIds,
 }) => {
+  const [dialogKey, setDialogKey] = useState(0);
+  const keepDialogOpen = () => setDialogKey((key) => key + 1);
+
   const [createApplicationNote, { loading: createNoteLoading }] =
     useCreateApplicationNoteMutation({
       onCompleted: () => {
         refetchTableData();
         setNoteModal(initialNoteModalState());
+      },
+      onError: () => {
+        notifyError('The note could not be saved.');
       },
     });
 
@@ -59,12 +66,19 @@ export const NoteModal: FC<NoteModalProps> = ({
         refetchTableData();
         setNoteModal(initialNoteModalState());
       },
+      onError: () => {
+        notifyError('The note could not be saved.');
+      },
     });
 
   const [deleteApplicationNotes, { loading: deleteNoteLoading }] =
     useDeleteApplicationNotesMutation({
       onCompleted: () => {
         refetchTableData();
+        setNoteModal(initialNoteModalState());
+      },
+      onError: () => {
+        notifyError('The notes could not be deleted.');
         setNoteModal(initialNoteModalState());
       },
     });
@@ -92,16 +106,17 @@ export const NoteModal: FC<NoteModalProps> = ({
     <>
       {noteModal.isOpen && (
         <ModalDialog
+          key={dialogKey}
           headerLabel={modalHeaderLabel}
           saveButtonDisabled={loading}
           cancelButtonDisabled={loading}
           cancelBtnLabel="Cancel"
           saveBtnLabel={noteModal.mode === 'delete' ? 'Confirm' : 'Save Note'}
           validator={() => {
-            if (noteModal.mode === 'add') {
+            if (noteModal.mode !== 'delete') {
               if (
                 !noteModal.noteData.noteDate ||
-                !noteModal.noteData.noteText
+                !noteModal.noteData.noteText?.trim()
               ) {
                 alert('Note date and note text are required');
                 return false;
@@ -114,6 +129,8 @@ export const NoteModal: FC<NoteModalProps> = ({
               setNoteModal(initialNoteModalState());
               return;
             }
+
+            keepDialogOpen();
 
             if (noteModal.mode === 'add') {
               createApplicationNote({
