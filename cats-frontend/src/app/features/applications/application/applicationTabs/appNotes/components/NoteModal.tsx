@@ -56,7 +56,7 @@ export const NoteModal: FC<NoteModalProps> = ({
         setNoteModal(initialNoteModalState());
       },
       onError: () => {
-        notifyError('The note could not be saved. Please try again.');
+        notifyError('The note could not be saved.');
       },
     });
 
@@ -67,7 +67,7 @@ export const NoteModal: FC<NoteModalProps> = ({
         setNoteModal(initialNoteModalState());
       },
       onError: () => {
-        notifyError('The note could not be saved. Please try again.');
+        notifyError('The note could not be saved.');
       },
     });
 
@@ -78,7 +78,7 @@ export const NoteModal: FC<NoteModalProps> = ({
         setNoteModal(initialNoteModalState());
       },
       onError: () => {
-        notifyError('The notes could not be deleted. Please try again.');
+        notifyError('The notes could not be deleted.');
         setNoteModal(initialNoteModalState());
       },
     });
