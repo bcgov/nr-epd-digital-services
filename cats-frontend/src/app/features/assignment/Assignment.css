@@ -42,6 +42,56 @@
   gap: var(--layout-margin-large);
 }
 
+.assign-section table.table {
+  table-layout: auto;
+  width: 100%;
+}
+
+.assign-section th.assign-staff-col {
+  width: 22%;
+}
+
+.assign-section th.assign-capacity-col {
+  width: 15%;
+}
+
+.assign-section th.assign-role-col {
+  width: 23%;
+}
+
+.assign-section th.assign-date-col {
+  width: 16%;
+}
+
+.assign-section th.xtraSmall {
+  width: 8%;
+}
+
+.assign-section .custom-dropdown-search {
+  width: 100%;
+  min-width: 11.5rem;
+}
+
+.assign-section .custom-dropdown-search .custom-select {
+  display: block !important;
+  width: 100%;
+  padding-right: 2.25rem !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assign-section select.assign-role-select {
+  width: 100%;
+  min-width: 12.5rem;
+  padding-right: 2.25rem !important;
+}
+
+.assign-section .assign-date-input.rs-picker {
+  width: 100% !important;
+  min-width: 10.5rem;
+}
+
 @media (max-width: 900px) {
   .custom-assignment-column-position {
     position: sticky;
