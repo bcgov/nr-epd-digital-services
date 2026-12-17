@@ -82,7 +82,10 @@ export const applicationsV2Columns: ColumnDef<ApplicationV2Row, unknown>[] = [
     accessorKey: 'siteId',
     header: 'Site ID',
     cell: ({ row }) => {
-      const siteId = row.original.siteId;
+      const siteId = row.original.siteId?.trim();
+      if (!siteId) {
+        return null;
+      }
       return (
         <a
           href={`${siteRegistryBaseUrl()}/site/details/${siteId}`}
