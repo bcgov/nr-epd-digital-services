@@ -204,7 +204,7 @@ export const Invoices: React.FC = () => {
     {
       label: 'Filters',
       value: 'filters',
-      onClick: () => { },
+      onClick: () => {},
       icon: <FilterIcon />,
     },
   ];
@@ -229,16 +229,14 @@ export const Invoices: React.FC = () => {
           <div className="d-flex gap-2 align-items-center">
             <Button
               variant="secondary"
-              onClick={() =>
-                navigate(`/applications/${applicationId}/invoice`)
-              }
+              onClick={() => navigate(`/applications/${applicationId}/invoice`)}
             >
               <Plus /> New Invoice
             </Button>
             <Button
               variant="secondary"
               disabled={selectedRows.length <= 0}
-              onClick={() => { }}
+              onClick={() => {}}
             >
               <span>Send Invoice to Client</span>
             </Button>
