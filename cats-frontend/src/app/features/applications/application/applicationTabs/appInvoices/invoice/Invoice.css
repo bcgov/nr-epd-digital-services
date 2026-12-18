@@ -203,3 +203,16 @@ a.custom-invoice-items-txt {
 .custom-invoice-placeholder {
   color: var(--typography-color-disabled, #9f9d9c) !important;
 }
+
+.custom-invoice-heading {
+  font-family: Noto Sans !important;
+  font-weight: 700;
+  font-style: Bold;
+  font-size: 20px;
+  line-height: 34px;
+  color: var(--typography-color-primary, #2d2d2d);
+}
+
+.custom-invoice-modal-content {
+  min-width: 50vw;
+}
