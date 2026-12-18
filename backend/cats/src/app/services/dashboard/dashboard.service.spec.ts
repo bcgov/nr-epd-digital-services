@@ -77,6 +77,38 @@ describe('DashboardService', () => {
       );
     });
 
+    it('returns one row per application, keeping the latest visit', async () => {
+      const user = { sub: 'user1' };
+      const older = {
+        applicationId: 1,
+        siteId: 10,
+        visitedDateTime: new Date('2024-01-01'),
+        address: 'old',
+      };
+      const newer = {
+        applicationId: '1',
+        siteId: 11,
+        visitedDateTime: new Date('2024-02-01'),
+        address: 'new',
+      };
+      const other = {
+        applicationId: 2,
+        siteId: 12,
+        visitedDateTime: new Date('2024-01-15'),
+        address: 'other',
+      };
+
+      (recentViewedApplicationRepository.find as jest.Mock).mockResolvedValue([
+        older,
+        newer,
+        other,
+      ]);
+
+      const result = await dashboardService.getRecentViewedApplications(user);
+
+      expect(result).toEqual([newer, other]);
+    });
+
     it('should return null and log when user is invalid', async () => {
       const user = { sub: '' };
 
@@ -169,12 +201,31 @@ describe('DashboardService', () => {
     it('should remove oldest applications if more than max limit', async () => {
       (siteService.getSiteById as jest.Mock).mockResolvedValue(siteResponse);
 
-      // 6 applications, max is 4 -> remove first 2 oldest
       const oldApps = [
-        { visitedDateTime: new Date('2024-01-01'), id: 1 },
-        { visitedDateTime: new Date('2024-01-02'), id: 2 },
-        { visitedDateTime: new Date('2024-01-03'), id: 3 },
-        { visitedDateTime: new Date('2024-01-04'), id: 4 },
+        {
+          visitedDateTime: new Date('2024-01-01'),
+          id: 1,
+          applicationId: 1,
+          userId: 'user1',
+        },
+        {
+          visitedDateTime: new Date('2024-01-02'),
+          id: 2,
+          applicationId: 2,
+          userId: 'user1',
+        },
+        {
+          visitedDateTime: new Date('2024-01-03'),
+          id: 3,
+          applicationId: 3,
+          userId: 'user1',
+        },
+        {
+          visitedDateTime: new Date('2024-01-04'),
+          id: 4,
+          applicationId: 4,
+          userId: 'user1',
+        },
       ];
       (recentViewedApplicationRepository.find as jest.Mock).mockResolvedValue(
         oldApps,
@@ -194,6 +245,57 @@ describe('DashboardService', () => {
       expect(recentViewedApplicationRepository.remove).toHaveBeenCalledWith(
         oldApps.slice(0, 1)[0],
       );
+    });
+
+    it('updates the existing recent view when the same application has another site', async () => {
+      (siteService.getSiteById as jest.Mock).mockResolvedValue(siteResponse);
+      const existing = {
+        id: 'row-1',
+        userId: 'user1',
+        applicationId: 101,
+        siteId: '999',
+        visitedDateTime: new Date('2024-01-01'),
+        applicationType: 'TypeA',
+        address: 'old address',
+        visitedBy: 'John',
+      };
+      const duplicate = {
+        id: 'row-2',
+        userId: 'user1',
+        applicationId: '101',
+        siteId: '888',
+        visitedDateTime: new Date('2023-12-01'),
+        applicationType: 'TypeA',
+        address: 'older address',
+        visitedBy: 'John',
+      };
+      (recentViewedApplicationRepository.find as jest.Mock).mockResolvedValue([
+        duplicate,
+        existing,
+      ]);
+      (recentViewedApplicationRepository.remove as jest.Mock).mockResolvedValue(
+        undefined,
+      );
+      (recentViewedApplicationRepository.save as jest.Mock).mockImplementation(
+        (x) => Promise.resolve(x),
+      );
+
+      const result = await dashboardService.createRecentViewedApplication(
+        application,
+        userInfo,
+      );
+
+      expect(recentViewedApplicationRepository.remove).toHaveBeenCalledWith([
+        duplicate,
+      ]);
+      expect(recentViewedApplicationRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'row-1',
+          applicationId: 101,
+          siteId: '55',
+        }),
+      );
+      expect(result.address).toContain('Line1');
     });
 
     it('should return null and log if user is invalid', async () => {
