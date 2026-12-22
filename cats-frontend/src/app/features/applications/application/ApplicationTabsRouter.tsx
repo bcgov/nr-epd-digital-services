@@ -12,6 +12,7 @@ import { LinkedApplications } from './applicationTabs/appLinkedApplications/Link
 import {
   DEFAULT_APPLICATION_TAB_PATH,
   canAccessInvoicesTab,
+  canAccessTimesheetsTab,
   isCssaAppType,
 } from '../../navigation/NavigationPillsConfig';
 import { useGetHeaderDetailsByApplicationIdQuery } from './ApplicationDetails.generated';
@@ -45,6 +46,10 @@ const ApplicationTabsRouter: React.FC = () => {
 
   const isCssa = useMemo(() => isCssaAppType(appType), [appType]);
   const allowInvoices = useMemo(() => canAccessInvoicesTab(appType), [appType]);
+  const allowTimesheets = useMemo(
+    () => canAccessTimesheetsTab(appType),
+    [appType],
+  );
 
   return (
     <Routes>
@@ -69,7 +74,7 @@ const ApplicationTabsRouter: React.FC = () => {
       <Route
         path="timesheets"
         element={
-          <GuardedRoute allowed={isCssa} loading={loading}>
+          <GuardedRoute allowed={allowTimesheets} loading={loading}>
             <Timesheets />
           </GuardedRoute>
         }

@@ -124,6 +124,9 @@ etl/debezium-jdbc/target/
 
 
 notes/
+.claude/
+tickets/
+CLAUDE.md
 
 .vscode/settings.json
 .vscode/launch.json

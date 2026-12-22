@@ -42,10 +42,11 @@ export const navigationItems: ApplicationNavItem[] = [
   { label: 'Housing', value: 'housing', path: 'housing' },
 ];
 
-/** SIR tab order: Application, Participants, Invoices, Notes, Associated Files */
+/** SIR tab order: Application, Participants, Timesheets, Invoices, Notes, Associated Files */
 const SIR_TAB_ORDER = [
   'application',
   'participants',
+  'timesheets',
   'invoices',
   'notes',
   'associated-files',
@@ -142,6 +143,13 @@ export function getApplicationNavigationItems(
 
 /** True when Invoices tab is allowed (CSSA or SIR) */
 export function canAccessInvoicesTab(appType?: AppTypeFields | null): boolean {
+  return isCssaAppType(appType) || isSirAppType(appType);
+}
+
+/** True when Timesheets tab is allowed (CSSA or SIR) */
+export function canAccessTimesheetsTab(
+  appType?: AppTypeFields | null,
+): boolean {
   return isCssaAppType(appType) || isSirAppType(appType);
 }
 
