@@ -22,6 +22,7 @@ export const GetConfig = ({
       active: true,
       graphQLPropertyName: 'personId',
       columnSize: ColumnSize.Small,
+      customHeaderCss: 'assign-staff-col align-middle',
       displayType: {
         type: FormFieldType.DropDownWithSearch,
         label: '',
@@ -53,6 +54,7 @@ export const GetConfig = ({
       active: true,
       graphQLPropertyName: 'currentCapacity',
       columnSize: ColumnSize.Small,
+      customHeaderCss: 'assign-capacity-col align-middle',
       displayType: {
         type: FormFieldType.Label,
         label: '',
@@ -71,7 +73,8 @@ export const GetConfig = ({
       displayName: 'Role',
       active: true,
       graphQLPropertyName: 'roleId',
-      columnSize: ColumnSize.Double,
+      columnSize: ColumnSize.Small,
+      customHeaderCss: 'assign-role-col align-middle',
       displayType: {
         type: FormFieldType.DropDown,
         label: '',
@@ -83,7 +86,8 @@ export const GetConfig = ({
         customLabelCss: 'custom-participant-lbl-text',
         customInputTextCss: 'custom-participant-input-text',
         customEditLabelCss: 'custom-participant-edit-label',
-        customEditInputTextCss: 'custom-participant-edit-input',
+        customEditInputTextCss:
+          'custom-participant-edit-input assign-role-select',
         tableMode: true,
         customInfoMessage: null,
         validation: {
@@ -98,6 +102,7 @@ export const GetConfig = ({
       active: true,
       graphQLPropertyName: 'startDate',
       columnSize: ColumnSize.Small,
+      customHeaderCss: 'assign-date-col align-middle',
       displayType: {
         type: FormFieldType.Date,
         graphQLPropertyName: 'startDate',
@@ -109,7 +114,7 @@ export const GetConfig = ({
         customInputTextCss: 'custom-participant-input-text',
         customEditLabelCss: 'custom-participant-edit-label',
         customEditInputTextCss:
-          'custom-participant-edit-input .rs.input .rs-input-group-addon',
+          'custom-participant-edit-input assign-date-input',
         tableMode: true,
         validation: {
           required: true,
@@ -123,6 +128,7 @@ export const GetConfig = ({
       active: true,
       graphQLPropertyName: 'endDate',
       columnSize: ColumnSize.Small,
+      customHeaderCss: 'assign-date-col align-middle',
       displayType: {
         type: FormFieldType.Date,
         graphQLPropertyName: 'endDate',
@@ -134,7 +140,7 @@ export const GetConfig = ({
         customInputTextCss: 'custom-participant-input-text',
         customEditLabelCss: 'custom-participant-edit-label',
         customEditInputTextCss:
-          'custom-participant-edit-input .rs.input .rs-input-group-addon',
+          'custom-participant-edit-input assign-date-input',
         tableMode: true,
       },
     },
