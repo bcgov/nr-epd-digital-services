@@ -1,0 +1,158 @@
+import { render, screen, within } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import App from '../../../../App';
+import { store } from '../../../Store';
+
+const CATS_INTERNAL = 'cats-internal-user';
+const CATS_MANAGER = 'cats-cssa-manager';
+const SITE_REGISTRAR = 'site-registrar';
+
+const auth = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+
+vi.mock('react-oidc-context', () => ({
+  useAuth: () => auth.current,
+  hasAuthParams: () => false,
+}));
+
+function signIn(roles: string[]) {
+  auth.current = {
+    isAuthenticated: true,
+    isLoading: false,
+    activeNavigator: undefined,
+    error: undefined,
+    user: {
+      profile: {
+        given_name: 'Jane',
+        family_name: 'Doe',
+        email: 'jane.doe@example.com',
+        identity_provider: 'idir',
+        role: roles,
+      },
+      id_token: 'id-token',
+    },
+    signinRedirect: vi.fn(),
+    signoutRedirect: vi.fn(),
+    removeUser: vi.fn(),
+    clearStaleState: vi.fn(),
+  };
+}
+
+function renderApp(path = '/people') {
+  const router = createMemoryRouter(
+    [{ element: <App />, children: [{ path: '*', element: <h2>Page</h2> }] }],
+    { initialEntries: [path] },
+  );
+  return render(
+    <Provider store={store}>
+      <RouterProvider router={router} />
+    </Provider>,
+  );
+}
+
+const appsNav = () => screen.getByRole('navigation', { name: 'Applications' });
+const linkLabels = () =>
+  within(appsNav())
+    .getAllByRole('link')
+    .map((link) => link.textContent);
+
+describe('platform navigation (SRS-1828)', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_PLATFORM_NAV', 'true');
+    vi.stubEnv('VITE_INTERNAL_USER_ROLE', CATS_INTERNAL);
+    vi.stubEnv('VITE_CATS_CSSA_MANAGER_ROLE', CATS_MANAGER);
+    vi.stubEnv('VITE_SITE_REGISTRAR_USER_ROLE', SITE_REGISTRAR);
+    vi.stubEnv('VITE_SITE_REGISTRY_URL', 'https://site.example/');
+    signIn([CATS_INTERNAL]);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('replaces the CATS header and side bar for CATS staff', () => {
+    const { container } = renderApp();
+    expect(
+      screen.getByRole('link', { name: /Environmental Protection Platform/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'CATS' })).toBeNull();
+    expect(container.querySelector('.sidebar-container')).toBeNull();
+    expect(screen.getByRole('main')).toHaveTextContent('Page');
+  });
+
+  it('shows Applications with Manage, current on the people and person pages', () => {
+    const { unmount } = renderApp('/people');
+    expect(linkLabels()).toEqual([
+      'Applications',
+      'Manage',
+      'Billing',
+      'My Work',
+    ]);
+    const manage = within(appsNav()).getByRole('link', { name: 'Manage' });
+    expect(manage).toHaveAttribute('href', '/people');
+    expect(manage).toHaveAttribute('aria-current', 'page');
+    unmount();
+
+    renderApp('/person/42');
+    expect(
+      within(appsNav()).getByRole('link', { name: 'Manage' }),
+    ).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('links site registrars to Site Registry and SR Approvals in SITE', () => {
+    signIn([CATS_INTERNAL, SITE_REGISTRAR]);
+    renderApp();
+    expect(linkLabels()).toEqual([
+      'Site Registry',
+      'SR Approvals',
+      'Applications',
+      'Manage',
+      'Billing',
+      'My Work',
+    ]);
+    expect(
+      within(appsNav()).getByRole('link', { name: 'Site Registry' }),
+    ).toHaveAttribute('href', 'https://site.example/search');
+    expect(
+      within(appsNav()).getByRole('link', { name: 'SR Approvals' }),
+    ).toHaveAttribute('href', 'https://site.example/review');
+  });
+
+  it('leaves out Site Registry when its URL is not configured', () => {
+    vi.stubEnv('VITE_SITE_REGISTRY_URL', '');
+    signIn([CATS_INTERNAL, SITE_REGISTRAR]);
+    renderApp();
+    expect(linkLabels()).toEqual([
+      'Applications',
+      'Manage',
+      'Billing',
+      'My Work',
+    ]);
+  });
+
+  it('shows the signed-in user in the account menu', () => {
+    renderApp();
+    expect(
+      screen.getByRole('button', { name: 'Account: Jane Doe' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the CATS header and side bar when the flag is off', () => {
+    vi.stubEnv('VITE_PLATFORM_NAV', 'false');
+    const { container } = renderApp();
+    expect(
+      screen.queryByRole('navigation', { name: 'Applications' }),
+    ).toBeNull();
+    expect(screen.getByRole('heading', { name: 'CATS' })).toBeInTheDocument();
+    expect(container.querySelector('.sidebar-container')).not.toBeNull();
+  });
+
+  it('keeps the CATS header for users without the CATS role', () => {
+    signIn([]);
+    renderApp();
+    expect(
+      screen.queryByRole('navigation', { name: 'Applications' }),
+    ).toBeNull();
+    expect(screen.getByRole('heading', { name: 'CATS' })).toBeInTheDocument();
+  });
+});

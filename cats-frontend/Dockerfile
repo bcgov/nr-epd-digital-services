@@ -11,6 +11,8 @@ ENV PATH=/app/node_modules/.bin:$PATH
 # install app dependencies
 COPY package.json ./
 COPY package-lock.json ./
+# Vendored packages referenced from package.json (file:vendor/npm/...)
+COPY vendor/npm ./vendor/npm
 
 # Switching to `npm ci` from `npm install` for consistent builds
 RUN npm ci --silent

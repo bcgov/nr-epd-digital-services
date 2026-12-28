@@ -25,3 +25,5 @@ yarn-error.log*
 
 # GraphQL codegen
 /graphql.schema.json
+# Vendored npm packages (file:vendor/npm/... in package.json) are committed on purpose.
+!/vendor/npm/*.tgz
