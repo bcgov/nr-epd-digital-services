@@ -235,22 +235,27 @@ export enum UserRoleType {
   EXTERNAL = 'external',
 }
 
+/** Token role that marks CATS staff. Shared with the platform navigation. */
+export const getInternalUserRole = (): string =>
+  import.meta.env.VITE_INTERNAL_USER_ROLE || 'cats-internal-user';
+
+/** Token role that marks a CSSA manager; no one is a manager while it is not set. */
+export const getCssaManagerRole = (): string | undefined =>
+  import.meta.env.VITE_CATS_CSSA_MANAGER_ROLE;
+
 export const isUserOfType = (roleType: UserRoleType) => {
   const user = getUser();
   if (user !== null) {
     const userRoles: any = user.profile?.role;
     switch (roleType) {
       case UserRoleType.INTERNAL:
-        const internalUserRole =
-          import.meta.env.VITE_INTERNAL_USER_ROLE || 'cats-internal-user';
-        if (userRoles.includes(internalUserRole)) {
+        if (userRoles.includes(getInternalUserRole())) {
           return true;
         } else {
           return false;
         }
       case UserRoleType.MANAGER:
-        const cssaManagerRole = import.meta.env.VITE_CATS_CSSA_MANAGER_ROLE;
-        if (userRoles.includes(cssaManagerRole)) {
+        if (userRoles.includes(getCssaManagerRole())) {
           return true;
         } else {
           return false;

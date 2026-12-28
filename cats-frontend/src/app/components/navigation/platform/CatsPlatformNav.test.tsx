@@ -68,6 +68,7 @@ describe('platform navigation (SRS-1828)', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it('replaces the CATS header and side bar for CATS staff', () => {
@@ -84,6 +85,7 @@ describe('platform navigation (SRS-1828)', () => {
     const { unmount } = renderApp('/people');
     expect(linkLabels()).toEqual([
       'Applications',
+      'Dashboard',
       'Manage',
       'Billing',
       'My Work',
@@ -99,6 +101,41 @@ describe('platform navigation (SRS-1828)', () => {
     ).toHaveAttribute('aria-current', 'page');
   });
 
+  it('opens the applications list from the Applications tab', () => {
+    renderApp();
+    expect(
+      within(appsNav()).getByRole('link', { name: 'Applications' }),
+    ).toHaveAttribute('href', `${window.location.origin}/applications`);
+  });
+
+  it('links to the Dashboard and marks it current there', () => {
+    renderApp('/dashboard');
+    const dashboard = within(appsNav()).getByRole('link', {
+      name: 'Dashboard',
+    });
+    expect(dashboard).toHaveAttribute('href', '/dashboard');
+    expect(dashboard).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('links managers to Staff, current instead of Manage on the staff page', () => {
+    signIn([CATS_INTERNAL, CATS_MANAGER]);
+    renderApp('/staff');
+    const staff = within(appsNav()).getByRole('link', { name: 'Staff' });
+    expect(staff).toHaveAttribute('href', '/staff');
+    expect(staff).toHaveAttribute('aria-current', 'page');
+    expect(
+      within(appsNav()).getByRole('link', { name: 'Manage' }),
+    ).not.toHaveAttribute('aria-current');
+  });
+
+  it('uses the same staff role as the rest of CATS, not the runtime config', () => {
+    vi.stubEnv('VITE_INTERNAL_USER_ROLE', '');
+    vi.stubGlobal('_env_', { VITE_INTERNAL_USER_ROLE: 'site-internal-user' });
+    signIn(['cats-internal-user']);
+    renderApp();
+    expect(appsNav()).toBeInTheDocument();
+  });
+
   it('links site registrars to Site Registry and SR Approvals in SITE', () => {
     signIn([CATS_INTERNAL, SITE_REGISTRAR]);
     renderApp();
@@ -106,6 +143,7 @@ describe('platform navigation (SRS-1828)', () => {
       'Site Registry',
       'SR Approvals',
       'Applications',
+      'Dashboard',
       'Manage',
       'Billing',
       'My Work',
@@ -124,6 +162,7 @@ describe('platform navigation (SRS-1828)', () => {
     renderApp();
     expect(linkLabels()).toEqual([
       'Applications',
+      'Dashboard',
       'Manage',
       'Billing',
       'My Work',
