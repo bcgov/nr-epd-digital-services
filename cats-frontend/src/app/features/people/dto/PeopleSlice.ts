@@ -1,13 +1,8 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { getAxiosInstance, getUser } from '../../../helpers/utility';
+import { getAxiosInstance } from '../../../helpers/utility';
 import { print } from 'graphql';
-import {
-  graphQlPeopleQuery,
-  graphqlPeopleDetailsQuery,
-  graphqlPeopleDetailsQueryForLoggedIn,
-  graphQlPeopleQueryForAuthenticatedUsers,
-  updatePerson,
-} from '../graphql/People';
+import { graphQlPeopleQuery } from '../graphql/People';
+import { UPDATE_PERSON_BY_ID } from '../person/graphql/PersonQueries';
 import { PeopleState } from './PeopleState';
 import { RequestStatus } from '../../../helpers/requests/status';
 import { PeopleResultDto, Peoples } from './People';
@@ -39,37 +34,11 @@ const initialState: PeopleState = {
   userType: UserType.External,
 };
 
-export const fetchPeoplesDetails = createAsyncThunk(
-  'peoples/fetchPeoplesDetails',
-  async (args: { peopleId: string; showPending: Boolean }) => {
-    try {
-      const { peopleId } = args;
-      const user = getUser();
-      const response = await getAxiosInstance().post(GRAPHQL, {
-        query: print(
-          user
-            ? graphqlPeopleDetailsQueryForLoggedIn()
-            : graphqlPeopleDetailsQuery(),
-        ),
-        variables: {
-          peopleId: args.peopleId,
-          pending: args.showPending,
-        },
-      });
-      return user
-        ? response.data?.data?.findPeopleByPeopleIdLoggedInUser?.data
-        : response.data?.data?.findPeopleByPeopleId?.data;
-    } catch (error) {
-      throw error;
-    }
-  },
-);
-
 export const updatePeople = createAsyncThunk(
   'updatePeople',
   async (input: any[]) => {
     const request = await getAxiosInstance().post(GRAPHQL, {
-      query: print(updatePerson()),
+      query: print(UPDATE_PERSON_BY_ID),
       variables: {
         input: input,
       },
@@ -249,22 +218,6 @@ const peopleSlice = createSlice({
       })
       .addCase(fetchPeoples.rejected, (state, action) => {
         const newState = { ...state };
-        return newState;
-      })
-      .addCase(fetchPeoplesDetails.pending, (state, action) => {
-        const newState = { ...state };
-        newState.peopleDetailsFetchStatus = RequestStatus.loading;
-        return newState;
-      })
-      .addCase(fetchPeoplesDetails.fulfilled, (state, action) => {
-        const newState = { ...state };
-        newState.peopleDetails = action.payload;
-        newState.peopleDetailsFetchStatus = RequestStatus.success;
-        return newState;
-      })
-      .addCase(fetchPeoplesDetails.rejected, (state, action) => {
-        const newState = { ...state };
-        newState.peopleDetailsFetchStatus = RequestStatus.failed;
         return newState;
       })
       .addCase(updatePeople.pending, (state, action) => {

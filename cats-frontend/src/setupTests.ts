@@ -4,6 +4,20 @@ import * as matchers from '@testing-library/jest-dom/matchers';
 
 expect.extend(matchers);
 
+// Newer Node versions define their own global localStorage, which is undefined
+// unless Node is started with --localstorage-file. Vitest keeps it instead of
+// jsdom's, so put jsdom's storage back.
+const { jsdom } = globalThis as any;
+if (jsdom) {
+  for (const key of ['localStorage', 'sessionStorage'] as const) {
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value: jsdom.window[key],
+    });
+  }
+}
+
 afterEach(() => {
   cleanup();
 });
