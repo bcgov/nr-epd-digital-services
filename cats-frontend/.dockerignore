@@ -1,2 +1,5 @@
 node_modules
 build
+# Local env files: deployed builds take settings from config.js (OpenShift configmap)
+.env
+.env.*
