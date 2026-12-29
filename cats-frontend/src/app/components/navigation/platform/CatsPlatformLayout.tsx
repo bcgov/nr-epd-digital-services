@@ -22,8 +22,8 @@ interface CatsPlatformLayoutProps {
 
 /**
  * CATS page frame with the shared platform navigation (SRS-1828): top bar, the SRS apps with
- * their links, the account menu, and the page in `<main>`. Replaces the CATS header and side
- * bar while `VITE_PLATFORM_NAV` is on.
+ * their links, the account menu, the program rail, and the page in `<main>`. Replaces the CATS
+ * header and side bar while `VITE_PLATFORM_NAV` is on.
  */
 const CatsPlatformLayout = ({ nav, children }: CatsPlatformLayoutProps) => {
   const auth = useAuth();
@@ -45,6 +45,8 @@ const CatsPlatformLayout = ({ nav, children }: CatsPlatformLayoutProps) => {
       apps={nav.apps}
       sections={nav.sections}
       userRoles={nav.userRoles}
+      programs={nav.programs}
+      currentProgram={nav.currentProgram}
       activePath={location.pathname}
       renderLink={renderLink}
       logoSrc={logo}
