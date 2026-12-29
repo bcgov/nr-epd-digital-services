@@ -3,10 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import axios from 'axios';
 import { ChefsService } from './chefs.service';
+import { FORM_REGISTRY } from '../formIntake/formIntake.constants';
 
 jest.mock('axios');
 
 describe('ChefsService', () => {
+  const originalEnv = process.env;
   let service: ChefsService;
   const mockedGet = axios.get as jest.Mock;
   const mockedIsAxiosError = axios.isAxiosError as unknown as jest.Mock;
@@ -19,6 +21,15 @@ describe('ChefsService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockedGet.mockReset();
+
+    // ChefsService falls back to process.env, so hide any real form settings.
+    process.env = { ...originalEnv };
+    for (const form of Object.values(FORM_REGISTRY)) {
+      delete process.env[form.apiKeyEnvKey];
+      delete process.env[form.chefsFormIdEnvKey];
+    }
+
     mockedIsAxiosError.mockImplementation(
       (error: unknown) =>
         Boolean(
@@ -41,6 +52,10 @@ describe('ChefsService', () => {
     }).compile();
 
     service = module.get<ChefsService>(ChefsService);
+  });
+
+  afterEach(() => {
+    process.env = originalEnv;
   });
 
   describe('getSubmissionNotes', () => {
