@@ -64,5 +64,10 @@ else
   echo "Skipping local fixture"
 fi
 
+# Before the seeders: they attach permissions and assignment factors to these roles.
+if [ "${SEED_FIXTURE:-true}" != "false" ]; then
+  psql "$app_url" -v ON_ERROR_STOP=1 -f fixtures/staff_roles.sql
+fi
+
 npm run seed:service-types
 exec npm run start:dev
