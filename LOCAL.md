@@ -70,3 +70,5 @@ The fixture is one SDS application. For a prod-like copy, a teammate can hand yo
 ## Fixture
 
 `backend/cats/fixtures/local.sql` is the onboarding data. It is application 122, site 182, an SDS type, a current Pending status, and a scrubbed form submission. Names, street, email, phone, and usernames are placeholders. City Maple Ridge and the ids are kept so the link matches Site Registry.
+
+`backend/cats/fixtures/staff_roles.sql` adds the Caseworker and Statutory Decision Maker roles when they are missing. It runs on every start, before the seeders, unless `SEED_FIXTURE=false`.
