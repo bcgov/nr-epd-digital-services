@@ -33,10 +33,13 @@ const CatsPlatformLayout = ({ nav, children }: CatsPlatformLayoutProps) => {
     .filter(Boolean)
     .join(' ');
 
+  // The same steps as the CATS account menu (UserAccount): remove the local user, clear stale
+  // sign-in state, then end the Keycloak session. The redirect happens even if a local step fails.
   const signOut = () => {
-    auth.removeUser();
-    auth.signoutRedirect({ id_token_hint: auth.user?.id_token });
-    auth.clearStaleState();
+    const idTokenHint = auth.user?.id_token;
+    Promise.allSettled([auth.removeUser(), auth.clearStaleState()])
+      .then(() => auth.signoutRedirect({ id_token_hint: idTokenHint }))
+      .catch((error: unknown) => console.error('Sign-out failed', error));
   };
 
   return (

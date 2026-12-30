@@ -27,8 +27,13 @@ const readEnv = (key: RuntimeKey): string | undefined => {
 export const isPlatformNavEnabled = (): boolean =>
   readEnv('VITE_PLATFORM_NAV')?.toLowerCase() === 'true';
 
-/** Keeps one trailing slash off, so paths can be appended. */
-const withoutTrailingSlash = (url: string) => url.replace(/\/+$/, '');
+/** Drops trailing slashes, so paths can be appended. */
+const withoutTrailingSlash = (url: string) => {
+  // A loop, not a regex: no backtracking.
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end -= 1;
+  return url.slice(0, end);
+};
 
 const DASHBOARD_LINK: NavItem = {
   id: 'dashboard',

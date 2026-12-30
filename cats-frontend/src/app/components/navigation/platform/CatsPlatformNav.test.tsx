@@ -1,4 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import App from '../../../../App';
@@ -193,6 +199,34 @@ describe('platform navigation (SRS-1828)', () => {
     expect(
       screen.getByRole('button', { name: 'Account: Jane Doe' }),
     ).toBeInTheDocument();
+  });
+
+  const logOut = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Account: Jane Doe' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
+  };
+
+  it('logs out: removes the user, clears stale state, then ends the Keycloak session', async () => {
+    renderApp();
+    logOut();
+    expect(auth.current.removeUser).toHaveBeenCalledTimes(1);
+    expect(auth.current.clearStaleState).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(auth.current.signoutRedirect).toHaveBeenCalledWith({
+        id_token_hint: 'id-token',
+      }),
+    );
+  });
+
+  it('still ends the Keycloak session when the local user cannot be removed', async () => {
+    renderApp();
+    (auth.current.removeUser as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error('storage unavailable'),
+    );
+    logOut();
+    await waitFor(() =>
+      expect(auth.current.signoutRedirect).toHaveBeenCalledTimes(1),
+    );
   });
 
   it('keeps the CATS header and side bar when the flag is off', () => {
