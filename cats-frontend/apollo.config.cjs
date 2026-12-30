@@ -5,6 +5,6 @@ module.exports = {
       localSchemaFile: `./graphql.schema.json`,
     },
     includes: [`./src/**/*`],
-    excludes: ['./src/**/*.generated.ts'],
+    excludes: ['./src/**/*.generated.{ts,tsx}'],
   },
 };
