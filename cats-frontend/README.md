@@ -1,5 +1,17 @@
 # Getting Started with Create React App
 
+## Installing dependencies
+
+`@bcgov` packages, including the shared platform navigation (`@bcgov/srs-platform-nav`), install from GitHub Packages (see `.npmrc`). GitHub Packages needs a token even for public packages:
+
+1. Create a [personal access token (classic)](https://github.com/settings/tokens) with the `read:packages` scope. With the GitHub CLI: `gh auth refresh -s read:packages`, then use `gh auth token`.
+2. Export it before `npm ci` or `docker compose up`:
+   ```sh
+   export NODE_AUTH_TOKEN=<token>
+   ```
+
+`@bcgov/design-tokens` 3.2.0 is not on GitHub Packages, so `package.json` pins it to the npmjs.org tarball. Background: ADR 0001 in [bcgov/nr-unified-platform](https://github.com/bcgov/nr-unified-platform/blob/main/docs/adr/0001-package-home-and-registry.md).
+
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
 ## Available Scripts

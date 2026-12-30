@@ -13,8 +13,8 @@
   "dependencies": {
     "@apollo/client": "^3.13.1",
     "@bcgov/bc-sans": "^2.1.0",
-    "@bcgov/design-tokens": "3.2.0",
-    "@bcgov/srs-platform-nav": "file:vendor/npm/bcgov-srs-platform-nav-0.0.0.tgz",
+    "@bcgov/design-tokens": "https://registry.npmjs.org/@bcgov/design-tokens/-/design-tokens-3.2.0.tgz",
+    "@bcgov/srs-platform-nav": "0.1.0",
     "@date-fns/utc": "^2.1.0",
     "@emotion/react": "^11.10.4",
     "@emotion/styled": "^11.10.4",
