@@ -29,6 +29,7 @@ jobs:
       contents: read
       actions: write
       pull-requests: write
+      packages: read # _code-cov.yml asks for it (frontend npm ci)
     uses: ./.github/workflows/_code-cov.yml
     strategy:
       matrix:

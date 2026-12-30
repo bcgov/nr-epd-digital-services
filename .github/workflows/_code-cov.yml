@@ -28,6 +28,7 @@ jobs:
       contents: read
       actions: write
       pull-requests: write
+      packages: read # npm ci installs @bcgov/srs-platform-nav from GitHub Packages
     steps:
       - uses: actions/checkout@v3
       - name: Add Node.js
@@ -57,6 +58,8 @@ jobs:
             coverage-${{ inputs.component }}-
       
       - name: Tests
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.gh_token }} # read by the frontend .npmrc
         run: |
           cd ${{ inputs.component }}
           npm ci
