@@ -1,5 +1,19 @@
 # Getting Started with Create React App
 
+## Installing dependencies
+
+`@bcgov` packages, including the shared platform navigation (`@bcgov/srs-platform-nav`), install from GitHub Packages (see `.npmrc`). GitHub Packages needs a token even for public packages:
+
+1. Create a [personal access token (classic)](https://github.com/settings/tokens) with the `read:packages` scope. With the GitHub CLI: `gh auth refresh -s read:packages`, then use `gh auth token`.
+2. Export it before `npm ci` or `docker compose up`:
+   ```sh
+   export NODE_AUTH_TOKEN=<token>
+   ```
+
+npm is pinned to 10, the version in the `node:22-alpine` build image (`devEngines` in `package.json`). A lockfile written by npm 11 fails `npm ci` in that image, so npm 11 refuses to run `install`, `ci` or `run` here (`EBADDEVENGINES`). Node 22 ships npm 10; with a newer Node, run `npm install -g npm@10`.
+
+`@bcgov/design-tokens` 3.2.0 is not on GitHub Packages, so `package.json` pins it to the npmjs.org tarball. Background: ADR 0001 in [bcgov/nr-unified-platform](https://github.com/bcgov/nr-unified-platform/blob/main/docs/adr/0001-package-home-and-registry.md).
+
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
 ## Available Scripts

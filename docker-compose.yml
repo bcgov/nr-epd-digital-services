@@ -66,6 +66,8 @@ services:
     env_file:
       - ./cats-frontend/.env
     environment:
+      # npm ci installs @bcgov packages from GitHub Packages; export NODE_AUTH_TOKEN first (frontend README).
+      NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN:-}
       VITE_DOCKER: "1"
       VITE_CODEGEN_API: http://cats:4005
     ports:

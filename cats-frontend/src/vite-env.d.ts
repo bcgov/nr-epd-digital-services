@@ -16,6 +16,8 @@ interface ImportMetaEnv {
   readonly VITE_INTERNAL_USER_ROLE: string;
   readonly VITE_CATS_CSSA_MANAGER_ROLE: string;
   readonly VITE_SITE_REGISTRY_URL: string;
+  /** SRS-1828: `true` shows the shared platform navigation. */
+  readonly VITE_PLATFORM_NAV?: string;
 }
 
 interface ImportMeta {

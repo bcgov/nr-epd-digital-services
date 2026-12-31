@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      packages: read # npm ci installs @bcgov/srs-platform-nav from GitHub Packages
       actions: write
     timeout-minutes: 5
     services:
@@ -48,6 +49,7 @@ jobs:
     steps:
       - uses: bcgov/action-test-and-analyse@v1.2.1
         env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }} # read by the frontend .npmrc
           LOG_LEVEL: info
           LOG_FILE_LOCATION: /tmp/sites-%DATE%.log
         with:

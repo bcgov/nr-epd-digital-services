@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # https://github.com/bcgov-nr/action-builder-ghcr
+  # https://github.com/bcgov/action-builder-ghcr
   builds:
     name: Builds
     runs-on: ubuntu-24.04
@@ -34,15 +34,21 @@ jobs:
             build_context: cats-frontend
     timeout-minutes: 10
     steps:
-      - uses: bcgov-nr/action-builder-ghcr@v2.2.0
+      - uses: bcgov/action-builder-ghcr@v4.4.1
         with:
           package: ${{ matrix.package }}
           # tag: ${{ github.event.number }}
-          tag: ${{ github.event.pull_request.number || github.run_id }}
+          tags: ${{ github.event.pull_request.number || github.run_id }}
           tag_fallback: latest
           triggers: ('${{ matrix.package }}/')
           build_file: ${{ matrix.build_file }}
           build_context: ${{ matrix.build_context }}
+          # v4 tags exactly as v2 did: no extra sha/branch/latest tags from docker/metadata-action.
+          metadata_tags: "false"
+          # GitHub Packages token for the frontend's npm ci, as a BuildKit secret mount
+          # (ADR 0001 in bcgov/nr-unified-platform). Other images ignore it.
+          secrets: |
+            node_auth_token=${{ secrets.GITHUB_TOKEN }}
   
   results:
     name: PR Results

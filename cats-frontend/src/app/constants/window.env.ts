@@ -34,6 +34,11 @@ declare global {
       VITE_COMS_ACCESS_KEY: string;
       VITE_SITE_REGISTRY_URL: string;
       VITE_CHEFS_APP_URL?: string;
+      VITE_INTERNAL_USER_ROLE?: string;
+      VITE_CATS_CSSA_MANAGER_ROLE?: string;
+      VITE_SITE_REGISTRAR_USER_ROLE?: string;
+      /** SRS-1828: `true` shows the shared platform navigation. */
+      VITE_PLATFORM_NAV?: string;
     };
   }
 }

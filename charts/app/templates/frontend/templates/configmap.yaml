@@ -27,6 +27,8 @@ data:
   VITE_INTERNAL_USER_ROLE: {{ .Values.frontend.config.VITE_INTERNAL_USER_ROLE | quote }}
   VITE_SITE_REGISTRY_URL: {{ .Values.frontend.config.VITE_SITE_REGISTRY_URL | quote }}
   VITE_CATS_CSSA_MANAGER_ROLE: {{ .Values.frontend.config.VITE_CATS_CSSA_MANAGER_ROLE | quote }}
+  # SRS-1828: shared platform navigation feature flag, off unless set to "true"
+  VITE_PLATFORM_NAV: {{ .Values.frontend.config.VITE_PLATFORM_NAV | default "false" | quote }}
  
 
   config.js: "// runtime-config.js vars\n  window[\"_env_\"] =  {\n    
@@ -42,5 +44,6 @@ data:
       \"VITE_INTERNAL_USER_ROLE\": \"{{ .Values.frontend.config.VITE_INTERNAL_USER_ROLE }}\",\n   
       \"VITE_SITE_REGISTRY_URL\": \"{{ .Values.frontend.config.VITE_SITE_REGISTRY_URL }}\",\n   
       \"VITE_CATS_CSSA_MANAGER_ROLE\": \"{{ .Values.frontend.config.VITE_CATS_CSSA_MANAGER_ROLE }}\",\n
+      \"VITE_PLATFORM_NAV\": \"{{ .Values.frontend.config.VITE_PLATFORM_NAV | default "false" }}\",\n
       }"
 {{- end }}
