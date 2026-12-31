@@ -10,6 +10,18 @@
     "npm": ">=10.0.0",
     "node": ">=20.0.0"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=20.0.0",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "npm",
+      "version": "^10",
+      "onFail": "error"
+    }
+  },
   "dependencies": {
     "@apollo/client": "^3.13.1",
     "@bcgov/bc-sans": "^2.1.0",
